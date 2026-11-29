@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PublicProduct } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import { FolderProductCard } from "./folder-product-card";
@@ -17,6 +17,30 @@ export function ProductGrid({ products, entryCode }: { products: PublicProduct[]
 
   const [active, setActive] = useState<number | "all">("all");
   const visible = active === "all" ? products : products.filter((p) => p.categoryId === active);
+
+  // 跨页面跳到 #products 时，等字体和布局稳定后再校准位置，避免移动端只滚到半路。
+  useEffect(() => {
+    if (window.location.hash !== "#products") return;
+    let cancelled = false;
+    const scroll = () => {
+      if (cancelled) return;
+      const target = document.getElementById("products");
+      if (!target) return;
+      const html = document.documentElement;
+      const previous = html.style.scrollBehavior;
+      html.style.scrollBehavior = "auto";
+      target.scrollIntoView({ block: "start" });
+      html.style.scrollBehavior = previous;
+    };
+    const frame = requestAnimationFrame(scroll);
+    const fallback = window.setTimeout(scroll, 350);
+    void document.fonts?.ready.then(() => window.setTimeout(scroll, 0));
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      window.clearTimeout(fallback);
+    };
+  }, []);
 
   return (
     <>

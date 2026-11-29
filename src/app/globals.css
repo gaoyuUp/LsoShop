@@ -165,11 +165,15 @@
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    overflow-x: clip;
   }
   html {
     @apply font-sans;
     font-size: 93.75%;
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
   }
   ::selection {
     background: color-mix(in oklch, var(--brand) 28%, transparent);
@@ -178,7 +182,16 @@
 
 /* ============ 商品主题色 ============ */
 
-/* ============ 背景：极光 + 网格 + 颗粒 ============ */
+/* 移动端表单保持 16px，避免 iOS Safari 聚焦输入框时自动放大页面 */
+@media (max-width: 767px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* ============ 背景：暖纸 + 冷灰，静态、无 AI 极光 ============ */
 .site-bg {
   position: fixed;
   inset: 0;

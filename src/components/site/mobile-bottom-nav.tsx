@@ -29,16 +29,12 @@ export function MobileBottomNav({
           const active = item.match(pathname);
           const Icon = item.icon;
           const href = item.href === "/" ? productsHref : item.href === "/orders" ? ordersHref : item.href;
-          return (
-            <Link
-              key={item.href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative flex h-10 min-w-0 flex-1 flex-col items-center justify-center gap-0 rounded-[17px] text-[10px] transition-colors",
-                active ? "font-medium text-brand" : "text-muted-foreground",
-              )}
-            >
+          const className = cn(
+            "relative flex h-10 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0 rounded-[17px] text-[10px] transition-colors",
+            active ? "font-medium text-brand" : "text-muted-foreground",
+          );
+          const content = (
+            <>
               {active && (
                 <span
                   aria-hidden
@@ -47,6 +43,19 @@ export function MobileBottomNav({
               )}
               <Icon className={cn("size-4", active ? "text-brand" : "text-muted-foreground/75")} />
               <span className="truncate">{item.label}</span>
+            </>
+          );
+          // 跨路由跳到首页 #products 时用整页导航，避免部分移动端浏览器在客户端哈希跳转后缩放页面。
+          if (item.href === "/" && pathname !== "/") {
+            return (
+              <a key={item.href} href={href} aria-current={active ? "page" : undefined} className={className}>
+                {content}
+              </a>
+            );
+          }
+          return (
+            <Link key={item.href} href={href} aria-current={active ? "page" : undefined} className={className}>
+              {content}
             </Link>
           );
         })}
