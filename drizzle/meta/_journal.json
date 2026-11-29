@@ -85,6 +85,13 @@
       "when": 1795745996180,
       "tag": "0011_silly_senator_kelly",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1795876882722,
+      "tag": "0012_backfill-self-commissions",
+      "breakpoints": true
     }
   ]
 }

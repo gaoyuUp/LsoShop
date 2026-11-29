@@ -1,6 +1,17 @@
 "use client";
 /** 游客订单保存在本机 localStorage（登录上线后可同步到账号） */
-export type LocalOrder = { orderNo: string; token: string; productName: string; variantName: string; totalCents: number; createdAt: string };
+export type LocalOrderType = "normal" | "self" | "affiliate";
+
+export type LocalOrder = {
+  orderNo: string;
+  token: string;
+  productName: string;
+  variantName: string;
+  totalCents: number;
+  createdAt: string;
+  /** 下单时的订单归属：普通 / 代理自购 / 代理推广客户 */
+  orderType?: LocalOrderType;
+};
 
 const KEY = "lso:orders";
 
@@ -21,6 +32,10 @@ export function saveLocalOrder(o: LocalOrder) {
 
 export function removeLocalOrder(orderNo: string) {
   localStorage.setItem(KEY, JSON.stringify(getLocalOrders().filter((x) => x.orderNo !== orderNo)));
+}
+
+export function clearLocalOrders() {
+  localStorage.removeItem(KEY);
 }
 
 export function findLocalToken(orderNo: string) {

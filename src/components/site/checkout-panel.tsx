@@ -23,11 +23,13 @@ export function CheckoutPanel({
   initialCouponCode,
   initialCouponLabel,
   orderRef,
+  hideCoupon = false,
 }: {
   product: PublicProduct;
   initialCouponCode?: string;
   initialCouponLabel?: string;
   orderRef?: string;
+  hideCoupon?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -136,14 +138,19 @@ export function CheckoutPanel({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || t.common.networkError);
-      saveLocalOrder({
-        orderNo: data.orderNo,
-        token: data.token,
-        productName: product.name,
-        variantName: variant.name,
-        totalCents: total,
-        createdAt: new Date().toISOString(),
-      });
+      if (data.agentLoggedIn) {
+        sessionStorage.setItem(`lso:cred:${data.orderNo}`, data.token);
+      } else {
+        saveLocalOrder({
+          orderNo: data.orderNo,
+          token: data.token,
+          productName: product.name,
+          variantName: variant.name,
+          totalCents: total,
+          createdAt: new Date().toISOString(),
+          orderType: data.orderType,
+        });
+      }
       router.push(`/order/${data.orderNo}${agentRefQuery(orderRef ?? "")}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t.common.networkError);
@@ -298,71 +305,79 @@ export function CheckoutPanel({
           )}
         </AnimatePresence>
         <p className="mt-2 text-xs text-muted-foreground">{t.product.emailHint}</p>
-        {product.deliveryHint && (
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Truck className="mt-px size-3.5 shrink-0" />
-            {t.product.delivery}：{product.deliveryHint}
-          </p>
-        )}
       </section>
 
       {/* 优惠码 */}
-      <section>
-        <div className="flex items-center justify-between">
-          <Label htmlFor="coupon-code">优惠码</Label>
-          <span className="text-xs text-muted-foreground">{appliedCoupon ? "已应用" : "选填"}</span>
-        </div>
-        <div
-          className={cn(
-            "mt-2.5 flex h-11 items-center gap-2 rounded-2xl border px-3.5 transition",
-            appliedCoupon
-              ? "border-emerald-500/25 bg-emerald-500/[0.04]"
-              : "border-foreground/10 bg-background/60 focus-within:border-transparent focus-within:shadow-[0_0_0_1.5px_var(--t1),0_0_0_6px_color-mix(in_oklch,var(--t1)_15%,transparent)] dark:bg-foreground/[0.03]",
-          )}
-        >
-          <Ticket className={cn("size-4 shrink-0", appliedCoupon ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground/60")} />
-          <input
-            id="coupon-code"
-            value={couponInput}
-            onChange={(e) => setCouponInput(e.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 16))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                applyCoupon();
-              }
-            }}
-            placeholder="输入代理码 / 价位码"
-            autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent font-mono text-[15px] uppercase tracking-wide outline-none placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground/60"
-          />
-          {appliedCoupon ? (
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="whitespace-nowrap text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
-                {couponSavings > 0 ? `已省 ¥${formatPrice(couponSavings)}` : "已应用"}
-              </span>
+      {!hideCoupon && (
+        <section>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="coupon-code">优惠码</Label>
+            <span className="text-xs text-muted-foreground">{appliedCoupon ? "已应用" : "选填"}</span>
+          </div>
+          <div
+            className={cn(
+              "mt-2.5 flex h-11 items-center gap-2 rounded-2xl border px-3.5 transition",
+              appliedCoupon
+                ? "border-emerald-500/25 bg-emerald-500/[0.04]"
+                : "border-foreground/10 bg-background/60 focus-within:border-transparent focus-within:shadow-[0_0_0_1.5px_var(--t1),0_0_0_6px_color-mix(in_oklch,var(--t1)_15%,transparent)] dark:bg-foreground/[0.03]",
+            )}
+          >
+            <Ticket className={cn("size-4 shrink-0", appliedCoupon ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground/60")} />
+            <input
+              id="coupon-code"
+              value={couponInput}
+              onChange={(e) => setCouponInput(e.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 16))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  applyCoupon();
+                }
+              }}
+              placeholder="输入代理码 / 价位码"
+              autoComplete="off"
+              className="min-w-0 flex-1 bg-transparent font-mono text-[15px] uppercase tracking-wide outline-none placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground/60"
+            />
+            {appliedCoupon ? (
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="whitespace-nowrap text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
+                  {couponSavings > 0 ? `已省 ¥${formatPrice(couponSavings)}` : "已应用"}
+                </span>
+                <button
+                  type="button"
+                  onClick={clearCoupon}
+                  className="grid size-6 place-items-center rounded-full text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
+                  aria-label="取消优惠码"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={clearCoupon}
-                className="grid size-6 place-items-center rounded-full text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
-                aria-label="取消优惠码"
+                onClick={applyCoupon}
+                disabled={couponPending || !couponInput.trim()}
+                className="inline-flex h-8 shrink-0 items-center rounded-xl bg-foreground px-3 text-xs font-medium text-background transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <X className="size-3.5" />
+                {couponPending ? <Loader2 className="size-3.5 animate-spin" /> : "使用"}
               </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={applyCoupon}
-              disabled={couponPending || !couponInput.trim()}
-              className="inline-flex h-8 shrink-0 items-center rounded-xl bg-foreground px-3 text-xs font-medium text-background transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {couponPending ? <Loader2 className="size-3.5 animate-spin" /> : "使用"}
-            </button>
-          )}
-        </div>
-        {appliedCoupon && <p className="mt-1.5 text-[11px] text-muted-foreground">{appliedCoupon.label}</p>}
-        {couponError && <p className="mt-1.5 text-[11px] text-rose-500">{couponError}</p>}
-      </section>
+            )}
+          </div>
+          {appliedCoupon && <p className="mt-1.5 text-[11px] text-muted-foreground">{appliedCoupon.label}</p>}
+          {couponError && <p className="mt-1.5 text-[11px] text-rose-500">{couponError}</p>}
+        </section>
+      )}
+
+      {product.deliveryHint && (
+        <section className="flex items-start gap-2.5 rounded-2xl border border-foreground/[0.07] bg-foreground/[0.02] px-3.5 py-3">
+          <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
+            <Truck className="size-3.5" />
+          </span>
+          <div className="min-w-0">
+            <div className="text-[11px] font-medium">{t.product.delivery}</div>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{product.deliveryHint}</p>
+          </div>
+        </section>
+      )}
 
       <section id="notice" className="scroll-mt-24 lg:hidden">
         <PurchaseNotice warnings={product.warnings} notes={product.notes} />

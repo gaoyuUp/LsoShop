@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth/admin";
-import { THEMES } from "@/lib/format";
 import type { ProductNote } from "@/db/schema";
 
 const { products, productVariants, inventoryItems, orders, productCategories } = schema;
@@ -63,8 +62,6 @@ function refreshStore(slug: string) {
 function payload(fd: FormData) {
   const name = text(fd, "name", 120);
   const slug = makeSlug(text(fd, "slug", 64), name);
-  const themeRaw = text(fd, "theme", 20);
-  const theme = (THEMES as readonly string[]).includes(themeRaw) ? themeRaw : "violet";
   const sort = Math.max(-9999, Math.min(9999, int(fd, "sort")));
   return {
     categoryId: int(fd, "categoryId"),
@@ -74,7 +71,6 @@ function payload(fd: FormData) {
     badge: text(fd, "badge", 40),
     description: text(fd, "description", 20000),
     image: text(fd, "image", 500),
-    theme,
     deliveryHint: text(fd, "deliveryHint", 160),
     warnings: parseWarnings(fd.get("warnings")),
     notes: parseNotes(fd.get("notes")),
@@ -198,7 +194,6 @@ export async function duplicateProductAction(fd: FormData) {
       badge: product.badge,
       description: product.description,
       image: product.image,
-      theme: product.theme,
       deliveryHint: product.deliveryHint,
       warnings: product.warnings,
       notes: product.notes,

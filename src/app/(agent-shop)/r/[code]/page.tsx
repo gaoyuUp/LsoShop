@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import Link from "next/link";
 import { Hero } from "@/components/site/hero";
-import { AgentProductGrid } from "@/components/site/agent-product-grid";
+import { ProductGrid } from "@/components/site/product-grid";
 import { getDictionary } from "@/i18n";
 import { agentOrdersHref } from "@/lib/agent-ref";
 import { getAgentShop } from "@/lib/affiliate";
@@ -57,8 +57,20 @@ export default async function AgentShopPage({ params, searchParams }: PageProps<
 
   return (
     <>
-      <Hero announcement={""} logoUrl={site.logoUrl} ordersHref={agentOrdersHref(shop.entryCode)} />
+      <Hero announcement={""} compact logoUrl={site.logoUrl} ordersHref={agentOrdersHref(shop.entryCode)} />
       <div id="products" className="mx-auto max-w-6xl scroll-mt-24 px-4 sm:px-6">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4 px-2">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.home.sectionTitle}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{t.home.sectionDesc}</p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-foreground/[0.08] bg-background/50 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur">
+            <span className="relative flex size-1.5">
+              <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+            </span>
+            {shop.products.length} 件在售
+          </span>
+        </div>
         <div className="mb-4 flex items-center gap-2 rounded-2xl border border-brand/15 bg-brand/[0.05] px-4 py-2.5 text-xs text-brand">
           <span className="size-1.5 rounded-full bg-brand" />
           {t.agent.priceNote}
@@ -68,7 +80,7 @@ export default async function AgentShopPage({ params, searchParams }: PageProps<
             </span>
           )}
         </div>
-        <AgentProductGrid products={shop.products} entryCode={shop.entryCode} />
+        <ProductGrid products={shop.products} entryCode={shop.entryCode} />
       </div>
     </>
   );

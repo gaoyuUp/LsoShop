@@ -24,19 +24,15 @@ export async function getAgentPricingContext(): Promise<AgentContext> {
   return { affiliateId: affiliate?.id ?? null };
 }
 
-/** 只用于客服归属：优先读取并校验当前代理链接 Cookie，其次回退当前登录代理 */
-async function getSupportAffiliateId(): Promise<number | null> {
+/** 只读取并校验代理链接 Cookie，用于非登录访客的客服归属 */
+async function getSupportAffiliateIdFromCookie(): Promise<number | null> {
   const store = await cookies();
   const raw = store.get(AFF_COOKIE)?.value;
-  if (raw) {
-    const [code, priceCode] = raw.split(":");
-    if (code) {
-      const entry = await resolveAgentEntry(code, priceCode || undefined);
-      if (!("invalid" in entry)) return entry.affiliate.id;
-    }
-  }
-  const current = await getCurrentAffiliate();
-  return current?.id ?? null;
+  if (!raw) return null;
+  const [code, priceCode] = raw.split(":");
+  if (!code) return null;
+  const entry = await resolveAgentEntry(code, priceCode || undefined);
+  return "invalid" in entry ? null : entry.affiliate.id;
 }
 
 /** 店铺页客服：代理链接显示代理客服，根路径显示平台客服 */
@@ -61,7 +57,18 @@ async function resolveShopSupport(affiliateId: number | null): Promise<SupportCo
   return getSupportContacts();
 }
 
-/** 当前请求归因下的店铺客服（layout 用） */
-export async function resolveAgentSupport(): Promise<SupportContacts> {
-  return resolveShopSupport(await getSupportAffiliateId());
+/**
+ * 前台客服：
+ * - 代理已登录：主站、订单页、推广中心统一使用后台配置的平台客服；
+ * - 未登录访客：仍按代理链接 Cookie 展示对应代理客服；
+ * - 代理店铺内：显式传入 shopCode，展示该店铺代理自己的客服。
+ */
+export async function resolveAgentSupport(shopCode?: string): Promise<SupportContacts> {
+  if (shopCode) {
+    const entry = await resolveAgentEntry(shopCode);
+    return resolveShopSupport("invalid" in entry ? null : entry.affiliate.id);
+  }
+  const current = await getCurrentAffiliate();
+  if (current) return getSupportContacts();
+  return resolveShopSupport(await getSupportAffiliateIdFromCookie());
 }

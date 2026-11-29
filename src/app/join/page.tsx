@@ -135,7 +135,7 @@ export default async function JoinPage({ searchParams }: PageProps<"/join">) {
           </div>
 
           <p className="text-center text-[11px] leading-relaxed text-muted-foreground/70">
-            开通即代表同意推广规则 · 会员到期不影响客户绑定 · 自购不计佣金
+            开通即代表同意推广规则 · 会员到期不影响客户绑定 · 自购同样按利润计入佣金
           </p>
         </aside>
       </main>

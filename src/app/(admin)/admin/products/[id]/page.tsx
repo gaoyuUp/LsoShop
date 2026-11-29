@@ -90,7 +90,6 @@ export default async function EditProductPage({ params, searchParams }: PageProp
           badge: product.badge,
           description: product.description ?? "",
           image: product.image,
-          theme: product.theme,
           deliveryHint: product.deliveryHint,
           warnings: product.warnings ?? [],
           notes: product.notes ?? [],

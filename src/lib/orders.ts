@@ -196,10 +196,10 @@ async function resolveOrderAttribution(
     (input.buyerAffiliateId != null && input.buyerAffiliateId === affiliate.id);
   const orderType: OrderAttribution["orderType"] = selfPurchase ? "self" : "affiliate";
   const settings = await getPromoSettings();
-  const commissionCents =
-    orderType === "affiliate"
-      ? Math.max(0, Math.round(((info.priceCents - info.costCents) * settings.commissionRate) / 100))
-      : 0;
+  const commissionCents = Math.max(
+    0,
+    Math.round(((info.priceCents - info.costCents) * settings.commissionRate) / 100),
+  );
 
   return {
     orderType,
@@ -333,7 +333,7 @@ export async function createOrder(input: CreateOrderInput) {
     }
   });
 
-  return { orderNo, token };
+  return { orderNo, token, orderType: attribution.orderType };
 }
 
 /**
@@ -533,6 +533,7 @@ async function toPublicOrder(order: typeof orders.$inferSelect) {
   return {
     orderNo: order.orderNo,
     status: order.status,
+    orderType: order.orderType,
     productName: order.productName,
     variantName: order.variantName,
     productImage: order.productImage,
@@ -558,7 +559,11 @@ async function toPublicOrder(order: typeof orders.$inferSelect) {
 }
 
 /** 前台查询：订单号 + 查询口令 或 订单号 + 下单邮箱 */
-export async function lookupOrder(orderNo: string, credential: string) {
+export async function lookupOrder(
+  orderNo: string,
+  credential: string,
+  viewerAffiliateId?: number | null,
+) {
   await releaseExpiredOrders();
   const no = orderNo.trim().toUpperCase();
   const cred = credential.trim();
@@ -568,7 +573,12 @@ export async function lookupOrder(orderNo: string, credential: string) {
   const byToken = safeEqual(order.tokenHash, hashToken(cred));
   const byEmail = cred.includes("@") && order.email !== "" && safeEqual(order.email, cred.toLowerCase());
   if (!byToken && !byEmail) return null;
-  return toPublicOrder(order);
+  const publicOrder = await toPublicOrder(order);
+  if (viewerAffiliateId == null) return publicOrder;
+  return {
+    ...publicOrder,
+    agentScope: order.affiliateId === viewerAffiliateId ? order.orderType : null,
+  };
 }
 
 export { isMockPayment };

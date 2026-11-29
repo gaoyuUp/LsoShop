@@ -15,6 +15,7 @@ export function ProductDetailView({
   couponCode,
   couponLabel,
   orderRef,
+  hideCoupon = false,
 }: {
   product: PublicProduct;
   homeHref?: string;
@@ -22,11 +23,12 @@ export function ProductDetailView({
   couponCode?: string;
   couponLabel?: string;
   orderRef?: string;
+  hideCoupon?: boolean;
 }) {
   const t = getDictionary();
 
   return (
-    <div data-theme={product.theme} className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10 sm:pt-6">
+    <div className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10 sm:pt-6">
       <nav aria-label="面包屑" className="flex flex-wrap items-center gap-1.5 px-2 py-1 text-sm text-muted-foreground">
         <Link href={`${homeHref}#products`} className="inline-flex items-center gap-1 transition hover:text-foreground">
           <ArrowLeft className="size-3.5" aria-hidden />
@@ -51,7 +53,6 @@ export function ProductDetailView({
               <ProductArt
                 image={product.image}
                 name={product.name}
-                theme={product.theme}
                 size="lg"
                 className="aspect-[16/10] w-full"
               />
@@ -88,7 +89,7 @@ export function ProductDetailView({
           {product.variants.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">{t.product.soldOut}</p>
           ) : (
-            <CheckoutPanel product={product} initialCouponCode={couponCode} initialCouponLabel={couponLabel} orderRef={orderRef} />
+            <CheckoutPanel product={product} initialCouponCode={couponCode} initialCouponLabel={couponLabel} orderRef={orderRef} hideCoupon={hideCoupon} />
           )}
         </div>
       </div>

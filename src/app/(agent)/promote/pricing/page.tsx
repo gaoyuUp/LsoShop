@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BadgePercent, Check, Plus, Trash2 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { CopyButton } from "@/components/agent/copy-button";
-import { PricingProductCard, type PricingVariantView } from "@/components/agent/pricing-product";
+import { PricingProductList, type PricingVariantView } from "@/components/agent/pricing-product";
 import {
   createPriceCodeAction,
   deletePriceCodeAction,
@@ -14,7 +14,7 @@ import { requireAffiliate } from "@/lib/auth/affiliate-server";
 import { absoluteUrl } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-const CODE_COLORS = ["#7c5cff", "#10b981", "#f59e0b", "#ec4899", "#0ea5e9", "#ef4444", "#8b5cf6", "#14b8a6", "#f97316", "#6366f1"];
+const CODE_COLORS = ["#8f83d8", "#5f9e8b", "#c39a63", "#c0849a", "#759ab8", "#b7797c", "#8a80bd", "#6aa39c", "#bf8b6b", "#7d84b8"];
 const codeColor = (id: number) => CODE_COLORS[Math.abs(id) % CODE_COLORS.length];
 
 export default async function AgentPricingPage({ searchParams }: PageProps<"/promote/pricing">) {
@@ -41,7 +41,7 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
   const linkBase = absoluteUrl(`/r/${agent.code}`);
   const atLimit = priceCodes.length >= settings.maxPriceCodes;
   const editingName = selectedCode?.name || "代理主价格";
-  const selectedAccent = selectedCode ? codeColor(selectedCode.id) : "#7c5cff";
+  const selectedAccent = selectedCode ? codeColor(selectedCode.id) : "#8f83d8";
 
   const productViews = products.map((product) => ({
     id: product.id,
@@ -110,8 +110,8 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
         {atLimit && <p className="mt-2 text-[11px] text-amber-600 dark:text-amber-400">已达到 {settings.maxPriceCodes} 个价位码上限，请先删除不用的价位码。上限可在后台「设置 → 代理推广设置」调整。</p>}
 
         <div className="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-          <Link href={cat ? `/promote/pricing?cat=${cat}` : "/promote/pricing"} className={cn("relative overflow-hidden rounded-2xl border p-3.5 transition", priceCodeId === 0 ? "border-brand/35 bg-brand/[0.07] shadow-sm" : "border-black/[0.06] hover:border-black/20 dark:border-white/[0.08] dark:hover:border-white/20")}>
-            <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand to-brand-2" />
+          <Link scroll={false} href={cat ? `/promote/pricing?cat=${cat}` : "/promote/pricing"} className={cn("relative overflow-hidden rounded-2xl border p-3.5 transition", priceCodeId === 0 ? "border-brand/35 bg-brand/[0.07] shadow-sm" : "border-black/[0.06] hover:border-black/20 dark:border-white/[0.08] dark:hover:border-white/20")}>
+            <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand/60 to-brand-2/50" />
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2"><span className="size-2 rounded-full bg-brand" /><span className="text-[12px] font-semibold">代理主价格</span></div>
               {priceCodeId === 0 && <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-[9px] font-medium text-brand">正在编辑</span>}
@@ -125,6 +125,7 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
             return (
               <Link
                 key={code.id}
+                scroll={false}
                 href={`/promote/pricing?pc=${code.id}${cat ? `&cat=${cat}` : ""}`}
                 className={cn("relative overflow-hidden rounded-2xl border p-3.5 transition", selected ? "bg-white shadow-sm dark:bg-white/[0.07]" : "border-black/[0.06] hover:border-black/20 dark:border-white/[0.08] dark:hover:border-white/20")}
                 style={selected ? { borderColor: accent, boxShadow: `0 8px 24px -18px ${accent}` } : undefined}
@@ -156,7 +157,7 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
               return (
                 <div key={code.id} className="flex flex-wrap items-center gap-2 border-b border-black/[0.04] px-3 py-2 last:border-0 dark:border-white/[0.05]">
                   <span className="size-2 rounded-full" style={{ background: accent }} />
-                  <Link href={`/promote/pricing?pc=${code.id}`} className="min-w-0 text-[11px] font-medium hover:underline">{code.name || "未命名价位码"}</Link>
+                  <Link scroll={false} href={`/promote/pricing?pc=${code.id}`} className="min-w-0 text-[11px] font-medium hover:underline">{code.name || "未命名价位码"}</Link>
                   <span className="font-mono text-[10px] text-muted-foreground">{code.code}</span>
                   <span className="text-[10px] text-muted-foreground">{code.customProductCount > 0 ? `${code.customProductCount} 个商品独立价` : "沿用主价格"}</span>
                   <div className="ml-auto flex items-center gap-2">
@@ -182,8 +183,8 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-black/[0.06] bg-white p-2.5 dark:border-white/[0.08] dark:bg-white/[0.04]">
         <div className="thin-scroll flex min-w-0 items-center gap-1 overflow-x-auto">
-          <Link href={`/promote/pricing?pc=${priceCodeId}`} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px]", !cat ? "bg-foreground text-background" : "text-muted-foreground")}>全部分类</Link>
-          {categories.map((c) => <Link key={c.id} href={`/promote/pricing?pc=${priceCodeId}&cat=${c.id}`} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px]", cat === c.id ? "bg-foreground text-background" : "text-muted-foreground")}>{c.name}</Link>)}
+          <Link scroll={false} href={`/promote/pricing?pc=${priceCodeId}`} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px]", !cat ? "bg-foreground text-background" : "text-muted-foreground")}>全部分类</Link>
+          {categories.map((c) => <Link key={c.id} scroll={false} href={`/promote/pricing?pc=${priceCodeId}&cat=${c.id}`} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px]", cat === c.id ? "bg-foreground text-background" : "text-muted-foreground")}>{c.name}</Link>)}
         </div>
         <div className="flex items-center gap-3 text-[11px] text-muted-foreground"><span>佣金比例 {settings.commissionRate}%</span>{saved && <span className="text-emerald-600 dark:text-emerald-400">已保存</span>}</div>
       </div>
@@ -191,9 +192,14 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
       <form action={saveAgentPricingAction} className="space-y-3">
         <input type="hidden" name="priceCodeId" value={priceCodeId} />
         {productViews.length === 0 && <div className="rounded-2xl border border-dashed border-black/10 py-12 text-center text-[12px] text-muted-foreground dark:border-white/10">该分类暂无参与代理销售的商品</div>}
-        {productViews.map((product, i) => (
-          <PricingProductCard key={`${priceCodeId}-${product.id}`} product={product} defaultOpen={i === 0} commissionRate={settings.commissionRate} accent={selectedAccent} />
-        ))}
+        {productViews.length > 0 && (
+          <PricingProductList
+            products={productViews}
+            priceCodeId={priceCodeId}
+            commissionRate={settings.commissionRate}
+            accent={selectedAccent}
+          />
+        )}
         {productViews.length > 0 && (
           <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.07] bg-white/90 p-3 shadow-lg backdrop-blur dark:border-white/[0.1] dark:bg-[#17151f]/90">
             <p className="text-[11px] text-muted-foreground">价格区间：系统售价 ～ 划线原价；没有划线价时按系统售价。保存后立即应用于客户价和下单。</p>

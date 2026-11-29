@@ -56,6 +56,7 @@ export const products = mysqlTable(
     /** 商品图（站内路径或外链） */
     image: varchar("image", { length: 500 }).notNull().default(""),
     /** 卡片主题色，用于光晕和渐变 */
+    /** 历史字段：前台卡片已统一中性色，保留以兼容旧数据 */
     theme: varchar("theme", { length: 20 }).notNull().default("violet"),
     /** 交付说明，如「账号资料发送至邮箱」 */
     deliveryHint: varchar("delivery_hint", { length: 160 }).notNull().default(""),

@@ -4,7 +4,7 @@ import type { PublicProduct } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import { FolderProductCard } from "./folder-product-card";
 
-export function ProductGrid({ products }: { products: PublicProduct[] }) {
+export function ProductGrid({ products, entryCode }: { products: PublicProduct[]; entryCode?: string }) {
   const categories = useMemo(() => {
     const map = new Map<number, { id: number; name: string; count: number; sort: number }>();
     for (const p of products) {
@@ -30,7 +30,7 @@ export function ProductGrid({ products }: { products: PublicProduct[] }) {
       )}
       <div className="grid grid-cols-2 gap-x-3 gap-y-1 max-[359px]:grid-cols-1 sm:gap-x-5 sm:gap-y-1.5 lg:grid-cols-3">
         {visible.map((p, i) => (
-          <FolderProductCard key={p.id} product={p} index={i} href={`/products/${p.slug}`} />
+          <FolderProductCard key={p.id} product={p} index={i} href={entryCode ? `/r/${entryCode}/products/${p.slug}` : `/products/${p.slug}`} />
         ))}
       </div>
       {visible.length === 0 && (

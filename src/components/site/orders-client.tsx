@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle,
   ArrowRight,
   Clock3,
   KeyRound,
@@ -17,23 +16,22 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { ORDER_STATUS } from "@/lib/format";
 import { formatPrice } from "@/lib/format";
-import { findLocalToken, getLocalOrders, removeLocalOrder, saveLocalOrder, type LocalOrder } from "@/lib/local-orders";
+import { clearLocalOrders, findLocalToken, getLocalOrders, removeLocalOrder, saveLocalOrder, type LocalOrder } from "@/lib/local-orders";
 import { useT } from "@/i18n/provider";
 import { useAgentOrderRef } from "./use-agent-order-ref";
+import { ConfirmDialog } from "./confirm-dialog";
 import { cn } from "@/lib/utils";
 
-type LiveOrder = { orderNo: string; status: string; deliveredAt: string | null };
+type LiveOrder = {
+  orderNo: string;
+  status: string;
+  deliveredAt: string | null;
+  orderType?: "normal" | "self" | "affiliate";
+  agentScope?: "normal" | "self" | "affiliate" | null;
+};
+type AgentInfo = { nickname: string; code: string };
 
 const dateFmt = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
@@ -52,7 +50,12 @@ const STATUS_STYLE: Record<string, string> = {
   refunded: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
 };
 
-export function OrdersClient({ title, desc }: { title: string; desc: string }) {
+const SOURCE_META: Record<"self" | "affiliate", { label: string; className: string }> = {
+  self: { label: "代理自购", className: "bg-brand/10 text-brand" },
+  affiliate: { label: "客户订单", className: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+};
+
+export function OrdersClient({ title, desc, agent }: { title: string; desc: string; agent: AgentInfo | null }) {
   const t = useT();
   const router = useRouter();
   const { refQuery, productsHref } = useAgentOrderRef();
@@ -94,6 +97,12 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
     toast.success(t.orders.remove + " ✓");
   }
 
+  function clearAll() {
+    clearLocalOrders();
+    setLocal([]);
+    toast.success("已清空本机订单");
+  }
+
   async function lookup(e: React.FormEvent) {
     e.preventDefault();
     const no = orderNo.trim().toUpperCase();
@@ -109,7 +118,9 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || t.order.notFound);
-      if (!cred.includes("@")) {
+      if (agent) {
+        sessionStorage.setItem(`lso:cred:${no}`, cred);
+      } else if (!cred.includes("@")) {
         // 口令查询：顺手把订单保存到本机
         if (findLocalToken(no) === null) {
           saveLocalOrder({
@@ -119,6 +130,7 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
             variantName: data.variantName,
             totalCents: data.totalCents,
             createdAt: data.createdAt,
+            orderType: data.orderType,
           });
         }
         localStorage.setItem(`lso:cred:${no}`, cred.toUpperCase());
@@ -157,6 +169,31 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
         </Link>
       </motion.div>
 
+      {agent && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/20 bg-brand/[0.045] px-4 py-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+              <Sparkles className="size-4" />
+            </span>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              已登录代理账号{agent.nickname ? `（${agent.nickname}）` : ""}。代理登录状态下，新订单不会记录到本机；这里仅显示登录前保存在本机的订单。自购和客户订单请在推广中心查看。
+            </p>
+          </div>
+          <Link
+            href="/promote/orders"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-[11px] font-medium text-background transition hover:opacity-90 active:scale-[0.98]"
+          >
+            去推广中心
+            <ArrowRight className="size-3" />
+          </Link>
+        </motion.div>
+      )}
+
       <div className="mt-9 grid gap-5 lg:grid-cols-[1.45fr_1fr]">
         {/* 本机订单 */}
         <motion.section
@@ -170,9 +207,28 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
               <Clock3 className="size-4 text-brand" />
               {t.orders.local}
             </div>
-            <span className="font-mono text-xs text-muted-foreground">
-              {String(sorted.length).padStart(2, "0")}
-            </span>
+            <div className="flex items-center gap-3">
+              {sorted.length > 0 && (
+                <ConfirmDialog
+                  trigger={
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-500"
+                    >
+                      <Trash2 className="size-3" />
+                      清空
+                    </button>
+                  }
+                  title="清空本机订单？"
+                  description="只会清除这台设备上保存的订单记录，不影响订单本身。共享设备上请谨慎操作，清除后需要订单号 + 查询口令才能重新查单。"
+                  confirmText="确认清空"
+                  onConfirm={clearAll}
+                />
+              )}
+              <span className="font-mono text-xs text-muted-foreground">
+                {String(sorted.length).padStart(2, "0")}
+              </span>
+            </div>
           </div>
 
           {!mounted ? (
@@ -196,10 +252,14 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
               </Link>
             </div>
           ) : (
-            <ul className="divide-y divide-foreground/[0.06]">
+            <>
+              <ul className="thin-scroll divide-y divide-foreground/[0.06] overscroll-contain lg:max-h-[min(408px,calc(100vh-24rem))] lg:overflow-y-auto">
               {sorted.map((o) => {
-                const status = live[o.orderNo]?.status ?? "pending";
+                const liveOrder = live[o.orderNo];
+                const status = liveOrder?.status ?? "pending";
                 const meta = ORDER_STATUS[status] ?? { label: status, tone: "zinc" as const };
+                const scope = agent ? liveOrder?.agentScope ?? null : null;
+                const source = scope === "self" || scope === "affiliate" ? SOURCE_META[scope] : null;
                 return (
                   <li key={o.orderNo} className="group relative p-4 transition-colors hover:bg-foreground/[0.025] sm:p-5">
                     <Link href={orderHref(o.orderNo)} className="block">
@@ -215,6 +275,16 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
                             >
                               {meta.label}
                             </span>
+                            {source && (
+                              <span
+                                className={cn(
+                                  "rounded-full px-2 py-0.5 text-[10px] font-medium",
+                                  source.className,
+                                )}
+                              >
+                                {source.label}
+                              </span>
+                            )}
                           </div>
                           <p className="mt-1 truncate text-xs text-muted-foreground">
                             {o.variantName} · {o.orderNo}
@@ -243,8 +313,16 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
                         )}
                       </span>
                       <div className="flex items-center gap-1">
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
+                        {source && agent && (
+                          <Link
+                            href={`/promote/orders/${o.orderNo}`}
+                            className="inline-flex h-8 items-center rounded-full px-2.5 text-[11px] text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
+                          >
+                            推广中心
+                          </Link>
+                        )}
+                        <ConfirmDialog
+                          trigger={
                             <button
                               type="button"
                               title={t.orders.remove}
@@ -252,32 +330,12 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
                             >
                               <Trash2 className="size-3.5" />
                             </button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent className="max-w-[400px] gap-0 rounded-[24px] p-5">
-                            <div className="flex items-start gap-3.5">
-                              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
-                                <AlertTriangle className="size-5" />
-                              </span>
-                              <div className="min-w-0 flex-1 pt-0.5">
-                                <AlertDialogTitle className="text-[17px] font-semibold tracking-tight">
-                                  移除本机订单？
-                                </AlertDialogTitle>
-                                <AlertDialogDescription className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-                                  只会从这台设备的「我的订单」中移除，不会影响订单本身和已交付内容。你仍可以用订单号 + 查询口令，或订单号 + 下单邮箱重新查询。
-                                </AlertDialogDescription>
-                              </div>
-                            </div>
-                            <div className="mt-5 flex justify-end gap-2">
-                              <AlertDialogCancel className="h-9 rounded-xl px-4 text-xs">取消</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => remove(o.orderNo)}
-                                className="h-9 rounded-xl bg-rose-600 px-4 text-xs font-medium text-white hover:bg-rose-500"
-                              >
-                                确认移除
-                              </AlertDialogAction>
-                            </div>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                          }
+                          title="移除本机订单？"
+                          description="只会从这台设备的「我的订单」中移除，不会影响订单本身和已交付内容。你仍可以用订单号 + 查询口令，或订单号 + 下单邮箱重新查询。"
+                          confirmText="确认移除"
+                          onConfirm={() => remove(o.orderNo)}
+                        />
                         <Link
                           href={orderHref(o.orderNo)}
                           className="inline-flex h-8 items-center gap-1 rounded-full bg-foreground/[0.06] px-3 text-xs font-medium transition hover:bg-foreground/[0.1]"
@@ -290,7 +348,14 @@ export function OrdersClient({ title, desc }: { title: string; desc: string }) {
                   </li>
                 );
               })}
-            </ul>
+              </ul>
+              {sorted.length > 3 && (
+                <div className="hidden items-center justify-between border-t border-foreground/[0.07] px-5 py-2.5 text-[11px] text-muted-foreground lg:flex">
+                  <span>共 {sorted.length} 单</span>
+                  <span>滚动查看全部</span>
+                </div>
+              )}
+            </>
           )}
         </motion.section>
 

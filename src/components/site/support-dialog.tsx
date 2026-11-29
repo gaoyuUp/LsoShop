@@ -47,7 +47,7 @@ function SupportDialog({ support }: { support: SupportContacts }) {
       <DialogTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-medium text-background transition hover:opacity-90 active:scale-[0.98]"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-medium text-background transition hover:opacity-90 active:scale-[0.98] sm:h-8 sm:px-4 sm:text-xs md:h-8 md:px-4 md:text-xs lg:h-8 lg:px-4 lg:text-xs"
         >
           <LifeBuoy className="size-4" />
           联系支持
@@ -120,9 +120,9 @@ function SupportDialog({ support }: { support: SupportContacts }) {
 export function SupportSection({ support }: { support: SupportContacts }) {
   if (!hasSupport(support)) return null;
   return (
-    <section className="mt-5 flex flex-col items-start gap-4 rounded-[24px] border border-foreground/[0.07] bg-background/40 p-5 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+    <section className="mt-5 flex flex-col items-start gap-4 rounded-[24px] border border-foreground/[0.07] bg-background/40 p-5 backdrop-blur sm:mt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:rounded-2xl sm:p-3.5 md:mt-3 md:gap-3 md:rounded-2xl md:p-3.5 lg:mt-3 lg:gap-3 lg:rounded-2xl lg:p-3.5">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 sm:size-8 sm:rounded-xl md:size-8 md:rounded-xl lg:size-8 lg:rounded-xl">
           <LifeBuoy className="size-5" />
         </span>
         <div>

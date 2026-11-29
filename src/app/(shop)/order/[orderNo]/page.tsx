@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { OrderDetail } from "@/components/site/order-detail";
 import { SharedOrderView } from "@/components/site/shared-order-view";
 import { resolveAgentSupport } from "@/lib/agent-context";
+import { getCurrentAffiliate } from "@/lib/auth/affiliate-server";
 import { getSharedOrderData, verifyOrderShareToken } from "@/lib/orders";
 import { getSiteConfig } from "@/lib/site-config";
 
@@ -25,6 +26,6 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
     return <SharedOrderView order={order} brandName={site.name} logoUrl={site.logoUrl} />;
   }
 
-  const support = await resolveAgentSupport();
-  return <OrderDetail orderNo={orderNo.toUpperCase()} support={support} />;
+  const [support, agent] = await Promise.all([resolveAgentSupport(), getCurrentAffiliate()]);
+  return <OrderDetail orderNo={orderNo.toUpperCase()} support={support} agentLoggedIn={Boolean(agent)} />;
 }

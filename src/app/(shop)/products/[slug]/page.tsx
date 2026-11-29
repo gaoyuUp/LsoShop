@@ -112,7 +112,11 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: productJsonLd }} />
-      <ProductDetailView product={product} priceBadge={ctx.affiliateId ? "专属价" : undefined} />
+      <ProductDetailView
+        product={product}
+        priceBadge={ctx.affiliateId ? "专属价" : undefined}
+        hideCoupon={Boolean(ctx.affiliateId)}
+      />
     </>
   );
 }

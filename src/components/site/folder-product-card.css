@@ -4,11 +4,11 @@
   --scale: 1;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.36, 0.5, 1);
-  --hinge: 0deg;
-  --lift: -20px;
-  --spread: 2.5px;
-  --fan: 0.35deg;
-  --stack: 5px;
+  --hinge: -6deg;
+  --lift: -30px;
+  --spread: 8px;
+  --fan: 0.9deg;
+  --stack: 7px;
   --ink: #111114;
   --ink-soft: rgba(17, 17, 20, 0.64);
   --front-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.94) 38%, rgba(255, 255, 255, 0.997));
@@ -26,11 +26,11 @@
 .fpc-root:hover,
 .fpc-root:focus-within {
   z-index: 20;
-  --hinge: -6deg;
-  --lift: -30px;
-  --spread: 8px;
-  --fan: 0.9deg;
-  --stack: 7px;
+  --hinge: -8deg;
+  --lift: -36px;
+  --spread: 10px;
+  --fan: 1.1deg;
+  --stack: 8px;
 }
 
 .fpc-root[data-open] {
@@ -99,26 +99,12 @@
     conic-gradient(from 200deg at 46% 40%, #07090c, #16252c 22%, #3d5f68 38%, #a3201a 54%, #07090c 76%),
     linear-gradient(160deg, #1a1416, #07090c);
 }
-.fpc-root[data-art="dusk"] .fpc-back {
-  background:
-    radial-gradient(84% 92% at 14% 0%, #fbe7d2, #eab08a 28%, #b3502f 54%, transparent 76%),
-    radial-gradient(92% 96% at 92% 0%, #8f6c9c, #3e2850 52%, transparent 74%),
-    conic-gradient(from 190deg at 46% 38%, #120c18, #3e2850 22%, #8f6c9c 38%, #b3502f 52%, #120c18 74%),
-    linear-gradient(160deg, #2b1a24, #120c18);
-}
 .fpc-root[data-art="glacier"] .fpc-back {
   background:
     radial-gradient(86% 94% at 16% 0%, #ffffff, #e8edf2 34%, #d9e2ea 58%, transparent 78%),
     radial-gradient(92% 96% at 92% 0%, #9fb4c7, #bccbd8 46%, transparent 72%),
     conic-gradient(from 200deg at 46% 40%, #6f8ba3, #d9e2ea 22%, #ffffff 38%, #9fb4c7 54%, #6f8ba3 76%),
     linear-gradient(160deg, #d9e2ea, #6f8ba3);
-}
-.fpc-root[data-art="verdant"] .fpc-back {
-  background:
-    radial-gradient(84% 92% at 14% 0%, #fbf3d6, #e9cf87 24%, #a7843a 46%, transparent 74%),
-    radial-gradient(92% 96% at 92% 0%, #4f7a5a, #173024 54%, transparent 76%),
-    conic-gradient(from 200deg at 46% 40%, #070b08, #173024 22%, #4f7a5a 38%, #a7843a 52%, #070b08 74%),
-    linear-gradient(160deg, #141812, #070b08);
 }
 .fpc-sheen {
   position: absolute;
@@ -318,10 +304,10 @@
   position: absolute;
   inset: 0;
   z-index: 5;
-  opacity: 0.62;
+  opacity: 1;
   pointer-events: none;
   clip-path: inset(-400px -400px 10px -400px);
-  transition: opacity 0.25s var(--ease);
+  transition: opacity 0.3s var(--ease);
 }
 .fpc-root:hover .fpc-files,
 .fpc-root[data-open] .fpc-files {

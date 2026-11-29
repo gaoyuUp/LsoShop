@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { ImageField } from "@/components/admin/image-field";
 import { SubmitButton } from "@/components/admin/submit-button";
-import { THEME_LABEL, THEMES, type ThemeName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type ProductFormValues = {
@@ -16,7 +15,6 @@ type ProductFormValues = {
   badge: string;
   description: string;
   image: string;
-  theme: string;
   deliveryHint: string;
   warnings: string[];
   notes: { title: string; body: string }[];
@@ -39,7 +37,6 @@ const EMPTY: ProductFormValues = {
   badge: "",
   description: "",
   image: "",
-  theme: "violet",
   deliveryHint: "账号资料与接码链接，付款后自动交付",
   warnings: [],
   notes: [],
@@ -52,15 +49,6 @@ const EMPTY: ProductFormValues = {
   validityDays: 30,
   listed: true,
   sort: 0,
-};
-
-const THEME_SWATCH: Record<string, string> = {
-  violet: "linear-gradient(135deg,#7c5cff,#d96bff)",
-  emerald: "linear-gradient(135deg,#2fbf8f,#5cc8ff)",
-  sky: "linear-gradient(135deg,#4a9bff,#57d0ff)",
-  amber: "linear-gradient(135deg,#f0a028,#ff7a45)",
-  rose: "linear-gradient(135deg,#f25c86,#ff9a76)",
-  mono: "linear-gradient(135deg,#6b7280,#a1a1aa)",
 };
 
 export function ProductForm({
@@ -80,7 +68,6 @@ export function ProductForm({
   const [isExpiring, setIsExpiring] = useState(values.isExpiring);
   const [validityDays, setValidityDays] = useState(values.validityDays || 30);
   const [listed, setListed] = useState(values.listed);
-  const [theme, setTheme] = useState(values.theme || "violet");
   const [showBuyerFields, setShowBuyerFields] = useState(false);
 
   function addNote() {
@@ -109,7 +96,6 @@ export function ProductForm({
       <input type="hidden" name="requireEmail" value={requireEmail ? "1" : ""} />
       <input type="hidden" name="isExpiring" value={isExpiring ? "1" : ""} />
       <input type="hidden" name="listed" value={listed ? "1" : ""} />
-      <input type="hidden" name="theme" value={theme} />
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <div className="space-y-4">
@@ -422,42 +408,6 @@ export function ProductForm({
           {/* 商品图 */}
           <Section title="商品图" desc="展示在首页卡片与商品详情左侧舞台">
             <ImageField name="image" defaultValue={values.image} />
-          </Section>
-
-          {/* 主题色 */}
-          <Section title="卡片主题色" desc="决定商品卡片的渐变、光晕与按钮强调色">
-            <div className="grid grid-cols-2 gap-2">
-              {THEMES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTheme(t)}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition",
-                    theme === t
-                      ? "border-foreground/25 bg-foreground/[0.04] shadow-sm"
-                      : "border-foreground/[0.08] hover:border-foreground/20",
-                  )}
-                >
-                  <span
-                    className="size-7 shrink-0 rounded-lg shadow-inner"
-                    style={{ background: THEME_SWATCH[t] }}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-medium">{THEME_LABEL[t as ThemeName]}</span>
-                    <span className="block font-mono text-[11px] text-muted-foreground">{t}</span>
-                  </span>
-                  <span
-                    className={cn(
-                      "grid size-4 shrink-0 place-items-center rounded-full border",
-                      theme === t ? "border-transparent bg-foreground text-background" : "border-foreground/20",
-                    )}
-                  >
-                    {theme === t && <span className="size-1.5 rounded-full bg-background" />}
-                  </span>
-                </button>
-              ))}
-            </div>
           </Section>
 
           <div className="flex items-start gap-2 rounded-xl border border-foreground/[0.07] bg-foreground/[0.02] p-3 text-[12px] leading-relaxed text-muted-foreground">

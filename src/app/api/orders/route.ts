@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       src,
       buyerAffiliateId: buyer?.id ?? null,
     });
-    return json(result);
+    return json({ ...result, agentLoggedIn: Boolean(buyer) });
   } catch (e) {
     if (e instanceof OrderError) return json({ error: e.message }, 400);
     console.error("[create order]", e);

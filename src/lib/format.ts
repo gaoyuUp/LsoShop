@@ -24,14 +24,3 @@ export const ORDER_STATUS: Record<string, { label: string; tone: "amber" | "sky"
   closed: { label: "已关闭", tone: "zinc" },
   refunded: { label: "已退款", tone: "rose" },
 };
-
-export const THEMES = ["violet", "emerald", "sky", "amber", "rose", "mono"] as const;
-export type ThemeName = (typeof THEMES)[number];
-export const THEME_LABEL: Record<ThemeName, string> = {
-  violet: "星云紫",
-  emerald: "极光绿",
-  sky: "晴空蓝",
-  amber: "琥珀金",
-  rose: "樱花粉",
-  mono: "石墨灰",
-};

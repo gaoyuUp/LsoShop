@@ -172,7 +172,7 @@ export function AgentPromoCard({
                 <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold tracking-tight"><Sparkles className="size-4 text-brand" /> 我的推广码</h3>
               </div>
               <Link href={`/r/${code}`} target="_blank" className="inline-flex items-center gap-1 text-[11px] text-brand hover:underline">
-                打开代理店铺 <ExternalLink className="size-3" />
+                打开我的店铺 <ExternalLink className="size-3" />
               </Link>
             </div>
             <p className="mt-2 max-w-lg text-[12px] leading-relaxed text-muted-foreground">

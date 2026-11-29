@@ -434,7 +434,7 @@ export async function updateBindingRemark(affiliateId: number, bindingId: number
 /** 付款成功：自动发货规格直接结算并绑定客户；人工发货规格挂起等发货 */
 export async function settleOrderCommissions(orderId: number, orderNo: string, settleNow: boolean) {
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId));
-  if (!order || order.orderType !== "affiliate" || !order.affiliateId || order.commissionCents <= 0) return;
+  if (!order || !order.affiliateId || order.commissionCents <= 0) return;
   await db
     .insert(commissions)
     .values({
@@ -446,7 +446,7 @@ export async function settleOrderCommissions(orderId: number, orderNo: string, s
       status: settleNow ? "settled" : "pending",
       settledAt: settleNow ? new Date() : null,
     });
-  if (settleNow) await bindCustomer(order.affiliateId, order.email);
+  if (settleNow && order.orderType === "affiliate") await bindCustomer(order.affiliateId, order.email);
 }
 
 /** 发货成功：人工发货规格的佣金在此结算并绑定客户 */
@@ -533,8 +533,9 @@ export async function agentCommissionSummary(affiliateId: number) {
       .where(
         and(
           eq(orders.affiliateId, affiliateId),
-          eq(orders.orderType, "affiliate"),
+          inArray(orders.orderType, ["affiliate", "self"]),
           inArray(orders.status, ["paid", "delivered"]),
+          sql`${orders.commissionCents} > 0`,
           gte(orders.paidAt, today),
         ),
       ),
@@ -663,17 +664,25 @@ export async function listAffiliateOrders(opts: {
   return { rows, total, page, pageSize, pages };
 }
 
-export async function agentOrderStats(affiliateId: number, scope: "customers" | "self") {
+export async function agentOrderStats(affiliateId: number, scope: "customers" | "self", from?: Date) {
   const type = scope === "self" ? "self" : "affiliate";
   const cond: SQL[] = [eq(orders.affiliateId, affiliateId), eq(orders.orderType, type)];
+  if (from) cond.push(gte(orders.createdAt, from));
   const [row] = await db
     .select({
       total: sql<number>`count(*)`,
+      validOrders: sql<number>`coalesce(sum(case when ${orders.status} in ('paid','delivered') then 1 else 0 end), 0)`,
       revenue: sql<number>`coalesce(sum(case when ${orders.status} in ('paid','delivered') then ${orders.totalCents} else 0 end), 0)`,
       commission: sql<number>`coalesce(sum(case when ${orders.status} in ('paid','delivered') then ${orders.commissionCents} else 0 end), 0)`,
     })
     .from(orders)
     .where(and(...cond)!);
+  const productCond: SQL[] = [
+    eq(orders.affiliateId, affiliateId),
+    eq(orders.orderType, type),
+    inArray(orders.status, ["paid", "delivered"]),
+  ];
+  if (from) productCond.push(gte(orders.createdAt, from));
   const productRows = await db
     .select({
       productName: orders.productName,
@@ -681,10 +690,11 @@ export async function agentOrderStats(affiliateId: number, scope: "customers" | 
       revenue: sql<number>`coalesce(sum(${orders.totalCents}), 0)`,
     })
     .from(orders)
-    .where(and(eq(orders.affiliateId, affiliateId), eq(orders.orderType, type), inArray(orders.status, ["paid", "delivered"]))!)
+    .where(and(...productCond)!)
     .groupBy(orders.productName);
   return {
     total: Number(row?.total ?? 0),
+    validOrders: Number(row?.validOrders ?? 0),
     revenue: Number(row?.revenue ?? 0),
     commission: Number(row?.commission ?? 0),
     products: productRows.map((r) => ({ name: r.productName, n: Number(r.n), revenue: Number(r.revenue) })),
@@ -793,7 +803,8 @@ export async function agentChannelStats(affiliateId: number, from: Date) {
         priceCodeValue: orders.priceCodeValue,
         orders: sql<number>`count(*)`,
         paid: sql<number>`coalesce(sum(case when ${orders.status} in ('paid','delivered') then 1 else 0 end), 0)`,
-        revenue: sql<number>`coalesce(sum(${orders.totalCents}), 0)`,
+        orderAmount: sql<number>`coalesce(sum(${orders.totalCents}), 0)`,
+        revenue: sql<number>`coalesce(sum(case when ${orders.status} in ('paid','delivered') then ${orders.totalCents} else 0 end), 0)`,
       })
       .from(orders)
       .where(and(eq(orders.affiliateId, affiliateId), eq(orders.orderType, "affiliate"), gte(orders.createdAt, from)))
@@ -812,6 +823,7 @@ export async function agentChannelStats(affiliateId: number, from: Date) {
     opens: Number(mainClicks?.opens ?? 0),
     orders: Number(mainOrders?.orders ?? 0),
     paid: Number(mainOrders?.paid ?? 0),
+    orderAmount: Number(mainOrders?.orderAmount ?? 0),
     revenue: Number(mainOrders?.revenue ?? 0),
   }];
   for (const c of codes) {
@@ -825,6 +837,7 @@ export async function agentChannelStats(affiliateId: number, from: Date) {
       opens: Number(clicks?.opens ?? 0),
       orders: Number(ord?.orders ?? 0),
       paid: Number(ord?.paid ?? 0),
+      orderAmount: Number(ord?.orderAmount ?? 0),
       revenue: Number(ord?.revenue ?? 0),
     });
   }

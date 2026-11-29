@@ -1,6 +1,5 @@
 "use client";
 import { ArrowDown, Mail, Search, ShieldCheck, Zap } from "lucide-react";
-import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useT } from "@/i18n/provider";
@@ -14,13 +13,11 @@ export function Hero({
   compact = false,
   logoUrl,
   ordersHref = "/orders",
-  children,
 }: {
   announcement: string;
   compact?: boolean;
   logoUrl?: string;
   ordersHref?: string;
-  children?: ReactNode;
 }) {
   const t = useT();
   const item = (i: number) => ({
@@ -82,22 +79,18 @@ export function Hero({
         </Link>
       </motion.div>
 
-      {children ? (
-        <motion.div {...item(4)} className="mt-4 w-full sm:mt-8">{children}</motion.div>
-      ) : (
-        <motion.ul {...item(4)} className="mt-14 grid w-full max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
-          {t.home.features.map((f, i) => {
-            const Icon = icons[i];
-            return (
-              <li key={f.title} className="glass rounded-2xl px-4 py-4 text-left">
-                <Icon className="size-[18px] text-brand" />
-                <div className="mt-3 text-sm font-medium">{f.title}</div>
-                <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{f.desc}</div>
-              </li>
-            );
-          })}
-        </motion.ul>
-      )}
+      <motion.ul {...item(4)} className={compact ? "mt-4 grid w-full max-w-3xl grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-4" : "mt-14 grid w-full max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4"}>
+        {t.home.features.map((f, i) => {
+          const Icon = icons[i];
+          return (
+            <li key={f.title} className="glass rounded-2xl px-4 py-4 text-left">
+              <Icon className="size-[18px] text-brand" />
+              <div className="mt-3 text-sm font-medium">{f.title}</div>
+              <div className="mt-1 text-xs leading-relaxed text-muted-foreground">{f.desc}</div>
+            </li>
+          );
+        })}
+      </motion.ul>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 "use client";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { formatPrice } from "@/lib/format";
@@ -17,7 +17,7 @@ export type PricingVariantView = {
   isDefault: boolean;
 };
 
-type PricingProductView = {
+export type PricingProductView = {
   id: number;
   name: string;
   categoryName: string;
@@ -35,9 +35,10 @@ function PriceRow({ variant, commissionRate, accent }: { variant: PricingVariant
   const hasRange = variant.maxCents > variant.minCents;
   const pct = hasRange ? Math.max(0, Math.min(100, ((sliderValue - variant.minCents) / (variant.maxCents - variant.minCents)) * 100)) : 100;
   const discount = variant.originalPriceCents > current ? Math.round(((variant.originalPriceCents - current) / variant.originalPriceCents) * 100) : 0;
+  const softAccent = `color-mix(in srgb, ${accent} 52%, transparent)`;
   const sliderStyle = {
     accentColor: accent,
-    background: `linear-gradient(to right, ${accent} 0%, ${accent} ${pct}%, rgba(120,120,135,0.18) ${pct}%, rgba(120,120,135,0.18) 100%)`,
+    background: `linear-gradient(to right, ${softAccent} 0%, ${softAccent} ${pct}%, rgba(120,120,135,0.16) ${pct}%, rgba(120,120,135,0.16) 100%)`,
     "--slider-accent": accent,
   } as CSSProperties;
 
@@ -69,17 +70,17 @@ function PriceRow({ variant, commissionRate, accent }: { variant: PricingVariant
             <span>成本 ¥{formatPrice(variant.costCents)}</span>
           </div>
         </div>
-        <div className="rounded-lg bg-emerald-500/[0.07] px-2.5 py-1 text-right">
-          <div className="text-[9px] text-emerald-700/70 dark:text-emerald-300/70">预计佣金</div>
-          <div className="font-mono text-[12px] font-semibold text-emerald-700 dark:text-emerald-300">+¥{formatPrice(commission)}</div>
+        <div className="rounded-lg bg-emerald-500/[0.055] px-2.5 py-1 text-right">
+          <div className="text-[9px] text-muted-foreground">预计佣金</div>
+          <div className="font-mono text-[12px] font-semibold text-emerald-700/80 dark:text-emerald-300/80">+¥{formatPrice(commission)}</div>
         </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <span className="text-[10px] text-muted-foreground">客户支付</span>
-          <span className="font-mono text-xl font-semibold tracking-tight" style={{ color: accent }}>¥{formatPrice(current)}</span>
-          {discount > 0 && <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-medium text-emerald-600 dark:text-emerald-400">省 {discount}%</span>}
+          <span className="font-mono text-xl font-semibold tracking-tight text-foreground">¥{formatPrice(current)}</span>
+          {discount > 0 && <span className="rounded-full bg-emerald-500/[0.08] px-1.5 py-0.5 text-[9px] font-medium text-emerald-600/80 dark:text-emerald-400/80">省 {discount}%</span>}
         </div>
         <span className="font-mono text-[9px] text-muted-foreground">{hasRange ? `区间 ${Math.round(pct)}%` : "固定价"}</span>
       </div>
@@ -123,22 +124,36 @@ function PriceRow({ variant, commissionRate, accent }: { variant: PricingVariant
   );
 }
 
-export function PricingProductCard({
+function PricingProductCard({
   product,
   defaultOpen,
+  open: openProp,
+  onOpenChange,
   commissionRate,
   accent = "var(--brand)",
 }: {
   product: PricingProductView;
   defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   commissionRate: number;
   accent?: string;
 }) {
-  const [open, setOpen] = useState(Boolean(defaultOpen));
+  const [openState, setOpenState] = useState(Boolean(defaultOpen));
+  const open = openProp ?? openState;
+  const setOpen = (value: boolean) => {
+    setOpenState(value);
+    onOpenChange?.(value);
+  };
   return (
     <div className={cn("relative overflow-hidden rounded-[22px] border bg-white transition-colors dark:bg-white/[0.04]", open ? "border-black/[0.09] dark:border-white/[0.11]" : "border-black/[0.06] dark:border-white/[0.08]")}>
       <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ background: accent }} />
-      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-3 px-4 py-3.5 text-left sm:px-5"
+      >
         <span className="relative size-10 shrink-0 overflow-hidden rounded-xl border border-black/[0.06] bg-black/[0.03] dark:border-white/[0.08] dark:bg-white/[0.05]">
           {product.image ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -154,21 +169,68 @@ export function PricingProductCard({
         <span className="hidden items-center gap-1 text-[10px] text-muted-foreground sm:flex"><Sparkles className="size-3" /> {open ? "收起" : "展开设置"}</span>
         <ChevronDown className={cn("size-4 text-muted-foreground transition-transform duration-300", open && "rotate-180")} />
       </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden"
-          >
-            <div className="space-y-2 border-t border-black/[0.05] px-3 pb-3 pt-3 dark:border-white/[0.06] sm:px-4">
-              {product.variants.map((v) => <PriceRow key={`${v.id}-${v.priceCents}-${v.minCents}-${v.maxCents}`} variant={v} commissionRate={commissionRate} accent={accent} />)}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <motion.div
+        initial={false}
+        animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
+        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        className="overflow-hidden"
+        aria-hidden={!open}
+        inert={!open}
+      >
+        <div className="space-y-2 border-t border-black/[0.05] px-3 pb-3 pt-3 dark:border-white/[0.06] sm:px-4">
+          {product.variants.map((v) => <PriceRow key={`${v.id}-${v.priceCents}-${v.minCents}-${v.maxCents}`} variant={v} commissionRate={commissionRate} accent={accent} />)}
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+export function PricingProductList({
+  products,
+  priceCodeId,
+  commissionRate,
+  accent,
+}: {
+  products: PricingProductView[];
+  priceCodeId: number;
+  commissionRate: number;
+  accent: string;
+}) {
+  const [openMap, setOpenMap] = useState<Record<number, boolean>>(() =>
+    Object.fromEntries(products.map((product, i) => [product.id, i === 0])),
+  );
+  const allOpen = products.length > 0 && products.every((product) => openMap[product.id]);
+
+  function toggleAll() {
+    const next = !allOpen;
+    setOpenMap(Object.fromEntries(products.map((product) => [product.id, next])));
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-[12px] font-medium text-muted-foreground">
+          商品客户价 <span className="text-muted-foreground/70">· 共 {products.length} 个商品</span>
+        </div>
+        <button
+          type="button"
+          onClick={toggleAll}
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-3 text-[11px] text-muted-foreground transition hover:border-black/20 hover:text-foreground dark:border-white/[0.1] dark:bg-white/[0.04] dark:hover:border-white/20"
+        >
+          <ChevronDown className={cn("size-3.5 transition-transform", allOpen && "rotate-180")} />
+          {allOpen ? "全部收起" : "全部展开"}
+        </button>
+      </div>
+      {products.map((product) => (
+        <PricingProductCard
+          key={`${priceCodeId}-${product.id}`}
+          product={product}
+          open={openMap[product.id] ?? false}
+          onOpenChange={(value) => setOpenMap((prev) => ({ ...prev, [product.id]: value }))}
+          commissionRate={commissionRate}
+          accent={accent}
+        />
+      ))}
     </div>
   );
 }

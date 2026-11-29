@@ -9,18 +9,10 @@ import { useT } from "@/i18n/provider";
 import "./folder-product-card.css";
 
 const DESIGN_WIDTH = 340;
+const CARD_ART = ["aurora", "ember", "glacier"] as const;
 const MAX_SHEETS = 4;
 const JX = [-3.2, 2.4, -1.6, 3.4];
 const JR = [-1.7, 1.3, -0.8, 1.7];
-const BACK_ART: Record<string, string> = {
-  sky: "aurora",
-  violet: "dusk",
-  emerald: "verdant",
-  amber: "ember",
-  rose: "aurora",
-  mono: "glacier",
-};
-
 function fanSlot(index: number, count: number) {
   return count <= 1 ? 0 : (index / (count - 1)) * 2 - 1;
 }
@@ -30,8 +22,8 @@ export function FolderProductCard({ product, index, href }: { product: PublicPro
   const rootRef = useRef<HTMLDivElement>(null);
   const filesId = useId();
   const [open, setOpen] = useState(false);
+  const cardArt = CARD_ART[index % CARD_ART.length];
 
-  const backArt = BACK_ART[product.theme] ?? "aurora";
   const stock = product.totalStock;
   const sheetCount = stock === null ? MAX_SHEETS : Math.min(MAX_SHEETS, stock);
   const stockTone = stock === null ? "manual" : stock <= 0 ? "out" : stock <= 2 ? "low" : "ok";
@@ -88,9 +80,8 @@ export function FolderProductCard({ product, index, href }: { product: PublicPro
   return (
     <motion.div
       ref={rootRef}
-      data-theme={product.theme}
-      data-art={backArt}
       data-open={open ? "true" : undefined}
+      data-art={cardArt}
       className="fpc-root"
       initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
       whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}

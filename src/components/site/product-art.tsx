@@ -7,19 +7,17 @@ import { cn } from "@/lib/utils";
 export function ProductArt({
   image,
   name,
-  theme,
   size = "md",
   className,
 }: {
   image: string;
   name: string;
-  theme: string;
   size?: "md" | "lg";
   className?: string;
 }) {
   const lg = size === "lg";
   return (
-    <div data-theme={theme} className={cn("relative isolate grid place-items-center overflow-hidden", className)}>
+    <div className={cn("relative isolate grid place-items-center overflow-hidden", className)}>
       {/* 渐变底 */}
       <div
         className="absolute inset-0 -z-20 opacity-90"
@@ -48,7 +46,7 @@ export function ProductArt({
           alt={name}
           draggable={false}
           className={cn(
-            "float-y relative select-none object-contain drop-shadow-[0_24px_32px_rgba(20,10,60,0.28)]",
+            "float-y relative select-none object-contain drop-shadow-[0_24px_32px_rgba(20,20,28,0.24)]",
             lg ? "w-[68%] max-w-[430px]" : "w-[52%] max-w-[200px]",
           )}
         />

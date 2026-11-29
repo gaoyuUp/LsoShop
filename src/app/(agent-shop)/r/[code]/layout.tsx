@@ -16,7 +16,7 @@ export default async function AgentShopLayout({ children, params }: LayoutProps<
   const { code } = await params;
   const [entry, support, affiliate, site] = await Promise.all([
     resolveAgentEntry(code),
-    resolveAgentSupport(),
+    resolveAgentSupport(code),
     getCurrentAffiliate(),
     getSiteConfig(),
   ]);

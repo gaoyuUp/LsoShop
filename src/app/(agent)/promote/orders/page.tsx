@@ -35,10 +35,9 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/prom
   const from = period > 0 ? startOfShanghaiDay(-(period - 1)) : undefined;
   const [orders, stats, summary] = await Promise.all([
     agentOrders(agent.id, scope, from),
-    agentOrderStats(agent.id, scope),
+    agentOrderStats(agent.id, scope, from),
     agentCommissionSummary(agent.id),
   ]);
-  const gptOrders = stats.products.filter((p) => /gpt|plus|pro/i.test(p.name)).reduce((s, p) => s + p.n, 0);
   const groups = new Map<string, typeof orders>();
   for (const order of orders) {
     const list = groups.get(day(order.createdAt)) ?? [];
@@ -56,8 +55,8 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/prom
 
       <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: "成交", value: String(stats.total), note: scope === "self" ? "我的订单" : "客户推广订单" },
-          { label: "GPT 成交", value: String(gptOrders), note: "GPT / Plus / Pro" },
+          { label: "总订单", value: String(stats.total), note: scope === "self" ? "我的订单" : "客户推广订单" },
+          { label: "有效订单数", value: String(stats.validOrders), note: "已付款 / 已交付" },
           { label: "销售额", value: `¥${formatPrice(stats.revenue)}`, note: "已付款 / 已交付" },
           { label: "累计佣金", value: `¥${formatPrice(summary.balance.totalCents)}`, note: `本月 ¥${formatPrice(summary.month.amount)}` },
         ].map((c) => (
@@ -90,7 +89,7 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/prom
           <div className="flex flex-col items-center px-5 py-16 text-center">
             <span className="grid size-12 place-items-center rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]"><Package className="size-5 text-muted-foreground" /></span>
             <p className="mt-3 text-sm font-medium">{scope === "customers" ? "还没有客户推广订单" : "还没有你自己的订单"}</p>
-            <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">{scope === "customers" ? "客户使用你的推广链接下单并完成付款后，订单会出现在这里。" : "你通过自己的推广链接购买时，会记为自购订单，不计佣金。"}</p>
+            <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">{scope === "customers" ? "客户使用你的推广链接下单并完成付款后，订单会出现在这里。" : "你通过自己的推广链接购买时，会记为自购订单，同样按利润计入佣金。"}</p>
             <Link href={`/r/${agent.code}`} target="_blank" className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-xs font-medium text-background">去我的店铺 <ArrowUpRight className="size-3.5" /></Link>
           </div>
         ) : (
@@ -106,7 +105,7 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/prom
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-[13px] font-medium">{order.productName}</span>
                           <span className="text-[11px] text-muted-foreground">{order.variantName}</span>
-                          {order.orderType === "self" && <span className="rounded-full bg-black/[0.05] px-1.5 py-0.5 text-[10px] text-muted-foreground dark:bg-white/[0.08]">自购 · 不计佣金</span>}
+                          {order.orderType === "self" && <span className="rounded-full bg-black/[0.05] px-1.5 py-0.5 text-[10px] text-muted-foreground dark:bg-white/[0.08]">自购</span>}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
                           <span>{maskEmail(order.email)}</span><span>·</span><span>{order.quantity} 份</span><span>·</span><span>{clock(order.createdAt)}</span>
@@ -116,7 +115,7 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/prom
                       </div>
                       <div className="text-right">
                         <div className="font-mono text-[13px] font-semibold">¥{formatPrice(order.totalCents)}</div>
-                        <div className="mt-1 flex items-center justify-end gap-1.5"><span className={cn("rounded-full px-1.5 py-0.5 text-[10px]", s.tone)}>{s.label}</span>{order.orderType === "affiliate" && order.commissionCents > 0 && <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+¥{formatPrice(order.commissionCents)}</span>}</div>
+                        <div className="mt-1 flex items-center justify-end gap-1.5"><span className={cn("rounded-full px-1.5 py-0.5 text-[10px]", s.tone)}>{s.label}</span>{(order.status === "paid" || order.status === "delivered") && order.commissionCents > 0 && <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400">+¥{formatPrice(order.commissionCents)}</span>}</div>
                       </div>
                     </Link>
                   );
@@ -133,7 +132,7 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/prom
           <div className="mt-3 space-y-2">
             {stats.products.map((p) => {
               const max = Math.max(...stats.products.map((x) => x.n), 1);
-              return <div key={p.name} className="flex items-center gap-3 text-[11px]"><span className="w-28 truncate text-muted-foreground">{p.name}</span><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.07]"><div className="h-full rounded-full bg-brand" style={{ width: `${(p.n / max) * 100}%` }} /></div><span className="w-10 text-right font-mono">{p.n} 单</span></div>;
+              return <div key={p.name} className="flex items-center gap-3 text-[11px]"><span className="w-28 truncate text-muted-foreground">{p.name}</span><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.07]"><div className="h-full rounded-full bg-gradient-to-r from-brand/55 to-brand-2/40" style={{ width: `${(p.n / max) * 100}%` }} /></div><span className="w-10 text-right font-mono">{p.n} 单</span></div>;
             })}
           </div>
         </section>

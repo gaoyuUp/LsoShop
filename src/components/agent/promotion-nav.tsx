@@ -9,7 +9,6 @@ import {
   LogOut,
   Package,
   Percent,
-  Store,
   Users,
   Wallet,
 } from "lucide-react";
@@ -51,9 +50,6 @@ export function PromotionNav({ agent }: { agent: { code: string; email: string; 
           </button>
         </div>
         <div className="flex items-center gap-3">
-          <Link href={`/r/${agent.code}`} target="_blank" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition hover:text-foreground">
-            <Store className="size-3.5" /> 我的店铺
-          </Link>
           <form action={affiliateLogoutAction}>
             <button type="submit" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition hover:text-rose-500">
               <LogOut className="size-3.5" /> 退出

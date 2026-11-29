@@ -35,7 +35,6 @@ export type PublicProduct = {
   badge: string;
   description: string;
   image: string;
-  theme: string;
   deliveryHint: string;
   warnings: string[];
   notes: { title: string; body: string }[];
@@ -118,7 +117,6 @@ async function load(where?: ReturnType<typeof eq>, agent?: AgentShopContext) {
       badge: p.badge,
       description: p.description ?? "",
       image: p.image,
-      theme: p.theme,
       deliveryHint: p.deliveryHint,
       warnings: p.warnings ?? [],
       notes: p.notes ?? [],

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PackageCheck, ShoppingBag, Sparkles, Wallet } from "lucide-react";
 import { Hero } from "@/components/site/hero";
-import { HomeFeaturesEmbed } from "@/components/site/home-features-embed";
 import { ProductGrid } from "@/components/site/product-grid";
 import { getDictionary } from "@/i18n";
 import { getListedProducts, getSetting } from "@/lib/catalog";
@@ -72,9 +71,7 @@ export default async function HomePage() {
           dangerouslySetInnerHTML={{ __html: itemListJsonLd }}
         />
       )}
-      <Hero announcement={announcement} compact logoUrl={site.logoUrl}>
-        <HomeFeaturesEmbed />
-      </Hero>
+      <Hero announcement={announcement} compact logoUrl={site.logoUrl} />
 
       <section id="products" className="mx-auto max-w-6xl scroll-mt-24 px-4 sm:px-6">
         <div className="mb-8 flex items-end justify-between gap-4 px-2">
@@ -106,7 +103,7 @@ export default async function HomePage() {
           </div>
           <span className="inline-flex items-center gap-2 rounded-full border border-foreground/[0.08] bg-background/50 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur">
             <Sparkles className="size-3.5 text-brand" />
-            自动交付 · 全天可用
+            按说明交付 · 全天可查
           </span>
         </div>
         <ol className="glass grid overflow-hidden rounded-[30px] p-2 sm:grid-cols-3">

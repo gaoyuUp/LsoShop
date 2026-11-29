@@ -57,12 +57,19 @@ export default async function AgentOrderDetailPage({ params }: PageProps<"/promo
       : order.status === "closed" || order.status === "refunded"
         ? XCircle
         : Clock3;
-  const customerLink = absoluteUrl(`/order/${order.orderNo}?share=${encodeURIComponent(createOrderShareToken(order.orderNo))}`);
+  const shareable = order.status === "paid" || order.status === "delivered";
+  const customerLink = shareable
+    ? absoluteUrl(`/order/${order.orderNo}?share=${encodeURIComponent(createOrderShareToken(order.orderNo))}`)
+    : "";
   const commissionStatus = commission
     ? ({ pending: "待结算", settled: "可提现 / 已结算", revoked: "已撤销", withdrawn: "已提现" }[
         commission.status
       ] ?? commission.status)
-    : "无佣金";
+    : order.commissionCents > 0
+      ? order.status === "closed" || order.status === "refunded"
+        ? "已失效"
+        : "待结算"
+      : "无佣金";
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -73,10 +80,17 @@ export default async function AgentOrderDetailPage({ params }: PageProps<"/promo
         >
           <ArrowLeft className="size-3.5" /> 返回推广订单
         </Link>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white px-2.5 py-1 text-[10px] text-muted-foreground dark:border-white/[0.08] dark:bg-white/[0.04]">
-          <ShieldCheck className="size-3 text-brand" />
-          客户链接不显示推广中心、成本与佣金
-        </span>
+        {shareable ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white px-2.5 py-1 text-[10px] text-muted-foreground dark:border-white/[0.08] dark:bg-white/[0.04]">
+            <ShieldCheck className="size-3 text-brand" />
+            客户链接不显示推广中心、成本与佣金
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white px-2.5 py-1 text-[10px] text-muted-foreground dark:border-white/[0.08] dark:bg-white/[0.04]">
+            <XCircle className="size-3" />
+            {order.status === "pending" ? "订单待支付，客户链接不可用" : "该订单已失效，客户链接不可用"}
+          </span>
+        )}
       </div>
 
       <section className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#151020] p-5 text-white shadow-[0_30px_70px_-32px_rgba(88,52,200,0.8)] sm:p-6">
@@ -150,30 +164,42 @@ export default async function AgentOrderDetailPage({ params }: PageProps<"/promo
         </div>
 
         <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-          <div className="min-w-0">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-white/40">Customer order link</div>
-            <div className="mt-1 max-w-[540px] truncate font-mono text-[11px] text-white/60">{customerLink}</div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyButton
-              value={customerLink}
-              label="复制客户链接"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] px-3 text-[11px] font-medium text-white/85 transition hover:bg-white/[0.14]"
-            />
-            <Link
-              href={customerLink}
-              target="_blank"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[11px] text-white/60 transition hover:border-white/25 hover:text-white"
-            >
-              打开客户页 <ExternalLink className="size-3" />
-            </Link>
-          </div>
+          {shareable ? (
+            <>
+              <div className="min-w-0">
+                <div className="text-[10px] uppercase tracking-[0.18em] text-white/40">Customer order link</div>
+                <div className="mt-1 max-w-[540px] truncate font-mono text-[11px] text-white/60">{customerLink}</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <CopyButton
+                  value={customerLink}
+                  label="复制客户链接"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.08] px-3 text-[11px] font-medium text-white/85 transition hover:bg-white/[0.14]"
+                />
+                <Link
+                  href={customerLink}
+                  target="_blank"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[11px] text-white/60 transition hover:border-white/25 hover:text-white"
+                >
+                  打开客户页 <ExternalLink className="size-3" />
+                </Link>
+              </div>
+            </>
+          ) : (
+            <p className="text-[11px] leading-relaxed text-white/45">
+              {order.status === "pending"
+                ? "订单尚未支付，客户页面链接不可查看或复制。"
+                : `订单已${order.status === "refunded" ? "退款" : "关闭"}，客户页面链接已停用，不可查看或复制。`}
+            </p>
+          )}
         </div>
       </section>
 
-      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
-        客户打开链接即可直接查看订单和交付内容；页面不会出现推广中心导航，也不会显示订单金额、成本、佣金等推广数据。
-      </p>
+      {shareable && (
+        <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+          客户打开链接即可直接查看订单和交付内容；页面不会出现推广中心导航，也不会显示订单金额、成本、佣金等推广数据。
+        </p>
+      )}
 
       <div className="grid gap-3 lg:grid-cols-[1.15fr_0.85fr]">
         <section className="rounded-[24px] border border-black/[0.06] bg-white p-5 text-[12px] dark:border-white/[0.08] dark:bg-white/[0.04]">
@@ -182,7 +208,7 @@ export default async function AgentOrderDetailPage({ params }: PageProps<"/promo
           </h2>
           <div className="mt-3">
             {[
-              ["订单类型", order.orderType === "self" ? "代理自购（不计佣金）" : "客户推广订单"],
+              ["订单类型", order.orderType === "self" ? "代理自购" : "客户推广订单"],
               ["客户邮箱", order.email || "—"],
               ["下单时间", fmtDate(order.createdAt)],
               ["付款时间", fmtDate(order.paidAt)],

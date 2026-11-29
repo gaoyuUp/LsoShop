@@ -605,7 +605,7 @@ export default async function AdminSettingsPage({ searchParams }: PageProps<"/ad
                 <label className="block"><span className="mb-1.5 block text-[12px] font-medium text-muted-foreground">邀请码有效期（天）</span><input name="promoInviteTtlDays" type="number" min="1" max="365" step="1" defaultValue={promoTtl} className="h-9 w-full rounded-lg border border-foreground/10 bg-background px-3 font-mono text-xs outline-none" /></label>
                 <label className="block"><span className="mb-1.5 block text-[12px] font-medium text-muted-foreground">每位代理价位码上限</span><input name="promoMaxPriceCodes" type="number" min="1" max="50" step="1" defaultValue={promoMaxCodes} className="h-9 w-full rounded-lg border border-foreground/10 bg-background px-3 font-mono text-xs outline-none" /></label>
               </div>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">当前规则：每单利润按 {promoRate}% 返佣；客户首绑永久；代理自购不计佣金；一期仅人民币。</p>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">当前规则：每单利润按 {promoRate}% 返佣；客户首绑永久；代理自购同样按利润计入佣金；一期仅人民币。</p>
               <div className="flex justify-end"><SubmitButton pendingText="保存中…">保存推广设置</SubmitButton></div>
             </form>
           </section>

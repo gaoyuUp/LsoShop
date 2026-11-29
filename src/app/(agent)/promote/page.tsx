@@ -110,7 +110,7 @@ export default async function PromoteOverviewPage({ searchParams }: PageProps<"/
         </div>
         <Link href={`/r/${agent.code}`} target="_blank" className="inline-flex h-9 w-fit items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 text-xs transition hover:border-black/20 dark:border-white/[0.1] dark:hover:border-white/25">
           <Link2 className="size-3.5" />
-          查看代理店铺
+          查看我的店铺
         </Link>
       </div>
 
@@ -199,7 +199,7 @@ export default async function PromoteOverviewPage({ searchParams }: PageProps<"/
               <li>· 利润 100% 返佣，佣金 = 客户实付 − 商品成本。</li>
               <li>· 老客户回购仍归首次绑定代理。</li>
               <li>· 先绑定优先，同一客户不会改绑。</li>
-              <li>· 代理自购不返佣；退款 / 关闭会撤销未提现佣金。</li>
+              <li>· 代理自购同样按利润计入佣金；退款 / 关闭会撤销未提现佣金。</li>
             </ul>
           </details>
           <div className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground">
@@ -297,27 +297,37 @@ export default async function PromoteOverviewPage({ searchParams }: PageProps<"/
             <div className="text-[11px] font-medium text-muted-foreground">渠道 / 价位码分码</div>
             <span className="text-[9px] text-muted-foreground">代理本人访问不计入</span>
           </div>
-          <div className="hidden grid-cols-[1.4fr_repeat(3,70px)_90px] gap-2 border-b border-black/[0.04] px-3 py-1.5 text-[9px] text-muted-foreground dark:border-white/[0.05] sm:grid">
-            <span>渠道 / 价位码</span><span className="text-right">访客</span><span className="text-right">打开</span><span className="text-right">订单</span><span className="text-right">成交额</span>
+          <div className="hidden grid-cols-[1.8fr_1fr_1fr_1.1fr_1.1fr_1.1fr] gap-x-3 border-b border-black/[0.04] px-3 py-1.5 text-[9px] text-muted-foreground dark:border-white/[0.05] sm:grid">
+            <span>渠道 / 价位码</span><span className="text-left">访客</span><span className="text-left">打开</span><span className="text-left">订单 / 有效</span><span className="text-right">下单金额</span><span className="text-right">有效成交额</span>
           </div>
           {channels.map((c) => (
-            <div key={c.key} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-black/[0.04] px-3 py-2.5 last:border-0 dark:border-white/[0.05] sm:grid-cols-[1.4fr_repeat(3,70px)_90px] sm:items-center">
+            <div key={c.key} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-black/[0.04] px-3 py-2.5 last:border-0 dark:border-white/[0.05] sm:grid-cols-[1.8fr_1fr_1fr_1.1fr_1.1fr_1.1fr] sm:items-center">
               <div className="min-w-0">
                 <div className="truncate text-[11px] font-medium">{c.label}</div>
                 <div className="mt-0.5 font-mono text-[9px] text-muted-foreground">{c.code || "—"}</div>
               </div>
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground sm:contents">
-                <span className="sm:text-right">访客 {c.visitors}</span>
-                <span className="sm:text-right">打开 {c.opens}</span>
-                <span className="sm:text-right">订单 {c.orders}</span>
+                <span className="sm:text-left"><span className="sm:hidden">访客 </span>{c.visitors}</span>
+                <span className="sm:text-left"><span className="sm:hidden">打开 </span>{c.opens}</span>
+                <span className="sm:text-left"><span className="sm:hidden">订单 / 有效 </span>{c.orders} / {c.paid}</span>
               </div>
-              <div className="col-span-2 text-right font-mono text-[10px] sm:col-span-1 sm:text-[11px]">¥{formatPrice(c.revenue)}</div>
+              <div className="col-span-2 flex items-center justify-between font-mono text-[10px] text-muted-foreground sm:col-span-1 sm:block sm:text-right sm:text-[11px]">
+                <span className="sm:hidden">下单金额</span>
+                <span>¥{formatPrice(c.orderAmount)}</span>
+              </div>
+              <div className="col-span-2 flex items-center justify-between font-mono text-[10px] sm:col-span-1 sm:block sm:text-right sm:text-[11px]">
+                <span className="text-muted-foreground sm:hidden">有效成交额</span>
+                <span>¥{formatPrice(c.revenue)}</span>
+              </div>
             </div>
           ))}
-          <div className="border-t border-black/[0.04] px-3 py-2 text-[10px] text-muted-foreground dark:border-white/[0.05]">
-            {channels.every((c) => c.opens === 0 && c.orders === 0)
-              ? "当前周期还没有外部访客或推广订单；把主链接或价位码链接分享出去后，这里会按链接归因。"
-              : "数据按当前周期统计，价位码订单以客户下单时的价位码快照归因。"}
+          <div className="border-t border-black/[0.04] px-3 py-2 text-[10px] leading-relaxed text-muted-foreground dark:border-white/[0.05]">
+            <p>
+              {channels.every((c) => c.opens === 0 && c.orders === 0)
+                ? "当前周期还没有外部访客或推广订单；把主链接或价位码链接分享出去后，这里会按链接归因。"
+                : "数据按当前周期统计，价位码订单以客户下单时的价位码快照归因。"}
+            </p>
+            <p className="mt-1">下单金额含待支付 / 关闭 / 退款；有效成交额仅含已付款 / 已交付；自购订单不计入；与订单模块对比请选择相同周期。</p>
           </div>
         </div>
       </section>

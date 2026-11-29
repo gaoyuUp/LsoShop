@@ -23,19 +23,10 @@ import {
   toggleProductListedAction,
 } from "@/lib/actions/products";
 import { listAdminProducts } from "@/lib/admin-data";
-import { formatPrice, THEME_LABEL, type ThemeName } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "商品管理" };
-
-const THEME_DOT: Record<string, string> = {
-  violet: "linear-gradient(135deg,#7c5cff,#d96bff)",
-  emerald: "linear-gradient(135deg,#2fbf8f,#5cc8ff)",
-  sky: "linear-gradient(135deg,#4a9bff,#57d0ff)",
-  amber: "linear-gradient(135deg,#f0a028,#ff7a45)",
-  rose: "linear-gradient(135deg,#f25c86,#ff9a76)",
-  mono: "linear-gradient(135deg,#6b7280,#a1a1aa)",
-};
 
 export default async function AdminProductsPage({
   searchParams,
@@ -166,10 +157,6 @@ export default async function AdminProductsPage({
                           {p.categoryName}
                         </span>
                         <span className="font-mono">/products/{p.slug}</span>
-                        <span className="inline-flex items-center gap-1">
-                          <span className="size-2 rounded-full" style={{ background: THEME_DOT[p.theme] }} />
-                          {THEME_LABEL[p.theme as ThemeName] ?? p.theme}
-                        </span>
                       </div>
                     </div>
                     <Link
