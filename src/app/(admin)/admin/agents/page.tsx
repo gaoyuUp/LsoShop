@@ -4,6 +4,7 @@ import { Inbox, Plus, Search, ShoppingBag, Ticket, Trash2, Users } from "lucide-
 import { CopyButton } from "@/components/agent/copy-button";
 import { AgentLoginLogsDialog } from "@/components/admin/agent-login-logs-dialog";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { FilterForm } from "@/components/admin/filter-form";
 import { Pagination } from "@/components/admin/pagination";
 import {
   createInviteAction,
@@ -159,10 +160,9 @@ export default async function AdminAgentsPage({ searchParams }: PageProps<"/admi
       <section className="rounded-2xl border border-foreground/[0.07] bg-background/70 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2"><Users className="size-4 text-brand" /><h2 className="text-sm font-semibold">代理账号</h2><span className="rounded-full bg-foreground/[0.05] px-2 py-0.5 font-mono text-[10px] text-muted-foreground">{totalAgents}</span></div>
-          <form className="flex items-center gap-2">
+          <FilterForm className="flex items-center gap-2">
             <div className="relative"><Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" /><input name="q" defaultValue={q} placeholder="搜索邮箱 / 推广码" className="h-9 w-48 rounded-lg border border-foreground/10 bg-background pl-8 pr-3 text-xs outline-none" /></div>
-            <button type="submit" className="h-9 rounded-lg border border-foreground/10 px-3 text-xs">搜索</button>
-          </form>
+          </FilterForm>
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[1040px] text-left text-[12px]">

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { EmailStatusBadge, OrderStatusBadge } from "@/components/admin/badges";
 import { CopyButton } from "@/components/admin/copy-button";
+import { FilterForm } from "@/components/admin/filter-form";
 import { OrderSourceInfo } from "@/components/admin/order-source";
 import { getOrderSummary, listOrders } from "@/lib/admin-data";
 import { formatDateTime, formatPrice } from "@/lib/format";
@@ -119,7 +120,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
             })}
           </div>
 
-          <form method="get" className="flex items-center gap-1.5">
+          <FilterForm className="flex items-center gap-1.5">
             {status !== "all" && <input type="hidden" name="status" value={status} />}
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
@@ -141,12 +142,6 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                 </option>
               ))}
             </select>
-            <button
-              type="submit"
-              className="inline-flex h-8 items-center rounded-lg border border-foreground/10 px-2.5 text-[12px] transition hover:border-foreground/25"
-            >
-              搜索
-            </button>
             {(q || status !== "all" || source !== "all") && (
               <Link
                 href="/admin/orders"
@@ -155,7 +150,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                 清除
               </Link>
             )}
-          </form>
+          </FilterForm>
         </div>
 
         {list.rows.length === 0 ? (

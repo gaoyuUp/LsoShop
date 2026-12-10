@@ -6,6 +6,7 @@ import { db, schema } from "@/db";
 import { CodeAutoRefresh, CodeParser } from "@/components/admin/code-test-tools";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { CopyButton } from "@/components/admin/copy-button";
+import { FilterForm } from "@/components/admin/filter-form";
 import { clearTestCodesAction } from "@/lib/actions/admin-affiliates";
 import { requireAdmin } from "@/lib/auth/admin";
 import { formatDateTime } from "@/lib/format";
@@ -47,10 +48,9 @@ export default async function TestCodesPage({ searchParams }: PageProps<"/admin/
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">验证码收件箱</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">真实 SMTP 关闭时，验证码仍会写入数据库；这里直接读取最新验证码。每 5 秒自动刷新。</p>
         </div>
-        <form className="flex items-center gap-2">
+        <FilterForm className="flex items-center gap-2">
           <input name="email" defaultValue={email} placeholder="按邮箱筛选" className="h-9 w-52 rounded-lg border border-foreground/10 bg-background px-3 text-xs outline-none" />
-          <button type="submit" className="h-9 rounded-lg border border-foreground/10 px-3 text-xs">查询</button>
-        </form>
+        </FilterForm>
       </div>
 
       {sp.cleared === "1" && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">验证码记录已清空。</p>}

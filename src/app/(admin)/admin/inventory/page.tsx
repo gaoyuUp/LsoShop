@@ -14,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { FilterForm } from "@/components/admin/filter-form";
 import { InventoryStatusBadge } from "@/components/admin/badges";
 import { InventoryImport } from "@/components/admin/inventory-import";
 import { clearAvailableInventoryAction, deleteInventoryAction } from "@/lib/actions/inventory";
@@ -139,7 +140,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
                 </ConfirmSubmit>
               </form>
             )}
-            <form method="get" className="flex items-center gap-1.5">
+            <FilterForm className="flex items-center gap-1.5">
               <div className="hidden items-center gap-1.5 rounded-lg border border-foreground/10 px-2 sm:flex">
                 <Filter className="size-3 text-muted-foreground" />
                 <select
@@ -166,13 +167,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
                   </option>
                 ))}
               </select>
-              <button
-                type="submit"
-                className="inline-flex h-8 items-center gap-1 rounded-lg bg-foreground px-2.5 text-[12px] font-medium text-background"
-              >
-                筛选
-              </button>
-            </form>
+            </FilterForm>
           </div>
         </div>
 

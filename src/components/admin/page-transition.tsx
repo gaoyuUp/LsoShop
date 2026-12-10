@@ -1,17 +1,16 @@
 "use client";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 /**
  * 后台路由切换动效：
  * 只做 opacity / transform，不阻塞导航，也不等待接口返回。
- * key=pathname 让新页面挂载时重播一次轻量入场。
+ * key 只取 pathname：筛选条件变化（同一个页面换 query）不重播入场动画，
+ * 否则边输入边筛选会一直闪，输入框也会丢焦点。
  */
 export function AdminPageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const key = `${pathname}?${searchParams.toString()}`;
   return (
-    <div key={key} className="admin-page-in">
+    <div key={pathname} className="admin-page-in">
       {children}
     </div>
   );
