@@ -49,6 +49,41 @@
 - 站点设置：首页公告、四渠道客服联系方式、管理员密码修改、服务状态、备份命令
 - 所有后台页面与操作均有服务端鉴权
 
+## AI 雷达
+
+前台两个模块，导航入口在 logo 右侧（移动端在底部导航）：
+
+- `/radar`：AI 动态。顶部信息卡（条数 / 产品线 / 产品线雷达图）+ 产品线筛选；条目按「序号 / 账号栏 / 正文」三栏排布，正文支持 @提及、#标签、链接、`引用 @xxx` 引用卡与「查看原文」中英切换，配图 1~4 张按张数自适应排版并可点开大图左右翻页；每页 20 条「加载更多」在原地追加
+- `/radar/codex`：Codex 重置。信息卡内含最新公告与实时倒计时 + 进度环，下面三张统计卡（已超过平均间隔 / 累计重置 / 近 30 天）、重置日历（热力图）与历次公告记录（每页 12 条，「再看 N 条」在当前位置追加，不跳路由）
+- 两个页签用滑块切换（带过渡动画），页面内容依次淡入
+- 顶部信息卡鼠标移上去有跟随光标的品牌色高光（`hero-glow.tsx`），雷达图节点悬停会放大并浮出名称
+
+后台 `/admin/radar` 分三个页签：动态（增删改、隐藏、精选）、重置记录（增删改）、分类与账号（厂商分类、追踪账号）。图片放在 `public/radar/avatars`、`public/radar/media` 与 `public/radar/vendors`（六个模型的官方 logo，SVG 内联成组件 `vendor-logos.tsx`），随项目一起部署。
+
+### 数据表
+
+| 表名 | 说明 | 主要字段 |
+| --- | --- | --- |
+| `radar_categories` | 厂商分类 | `slug` 唯一标识、`name` 展示名、`color` 主题色、`sort` 排序、`enabled` 是否前台展示 |
+| `radar_authors` | 追踪账号 | `handle` X 用户名（唯一）、`name` 显示名、`role_zh` / `role_en` 职位、`company` 机构、`avatar` 头像路径、`category_id` 归属分类、`sort`、`enabled` |
+| `radar_posts` | 动态条目 | `external_id` 外部去重 ID、`author_id`、`category_id`、`post_category` 内容类型、`title`、`lead` 导语、`body` 中文正文、`original_text` 原文、`tags` 标签数组、`media_url` / `media_kind` / `media_width` / `media_height` 首图、`media_items` 多图数组（`[{url,kind,width,height}]`）、`original_url` 原帖、`published_at` 发布时间、`status` 发布状态、`featured` 精选、`views`、`sort` |
+| `codex_resets` | 重置记录 | `external_id` 外部去重 ID、`type`（regular 全员重置 / banked 重置卡）、`text` 公告原文、`url` 公告链接、`announced_at` 公告时间、`observed` 是否已生效 |
+
+批量导入参考站数据（可重复执行，按唯一键 upsert）：
+
+```bash
+pnpm db:radar
+```
+
+### 数据同步
+
+- 后台 `/admin/radar` 右上角「获取最新数据」：拉取上游最新动态、账号、重置记录与配图，写库后刷新页面
+- 前台 `/radar`、`/radar/codex` 右上角「刷新数据」：同一套同步逻辑，带 60 秒冷却，避免连续点击把上游打爆
+- 同步实现见 `src/lib/radar-sync.ts`：cursor 翻页拉动态，按 `external_id` 去重；已存在的条目只更新内容，不改后台设置的 `status` / `featured` / `sort`
+- Codex 统计口径不自己推算：同步时把上游 `stats.avg_interval_days` / `total` / `last_reset_at` 原样存进 `settings` 表 `radar.codexStats`，前台直接读；只有没同步过才退化成按历史间隔估算
+- 命令行同步（可接 crontab）：`pnpm db:sync`
+- 新图片优先复用 `public/radar` 下随项目打包的那批，没有才下载到 `storage/uploads/radar`（通过 `/uploads/...` 访问）
+
 ## 技术栈
 
 - Next.js 16（App Router / Turbopack / Server Actions / Proxy）
@@ -129,6 +164,8 @@ pnpm dev
 | `pnpm db:export` | 导出完整数据库到 `backups/lsoshop-时间.sql` |
 | `pnpm db:studio` | Drizzle Studio 可视化管理数据 |
 
+数据库约定：全部 24 张表、262 个字段都带中文 `COMMENT`（表和列均有注释），`SHOW CREATE TABLE` / Navicat / DataGrip 里可直接看到字段含义。drizzle-orm 0.45 不支持列注释，注释只在数据库层维护，`pnpm db:generate` 不会因此产生迁移。
+
 ## 代理系统（一期）
 
 ### 角色与入口
@@ -152,6 +189,7 @@ pnpm dev
 ### 归因和价格
 
 - 访问 `/r/:代理码` 或 `/r/:价位码`（可带 `?src=wechat`）进入代理店铺；店铺内链接保持当前入口码，刷新仍保留优惠。
+- 入口码在新增的 AI 雷达导航里同样保留：头部「AI雷达」、移动端底部「AI雷达」、页内「AI 动态 / Codex 重置」页签、厂商筛选 pill 全部带 `?ref=码`（`src/lib/agent-ref.ts` 的 `withAgentRef()` 负责合并 query 与 hash）；直接访问 `/radar` 时不追加任何参数。
 - 主站未登录且没有优惠码时，按**划线原价**展示和成交；没有划线原价则按系统售价。商品详情可手动输入优惠码，服务端校验后即时显示代理价和节省金额。
 - 已登录代理在主站可按自己的代理价购买（代理自购）。
 - 新生成的价位码为 6 位，并与代理推广码全局去重；旧 8 位价位码继续兼容，已分享链接不会失效。

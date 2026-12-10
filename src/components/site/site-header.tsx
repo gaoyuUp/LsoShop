@@ -2,9 +2,9 @@
 import { useMotionValueEvent, useScroll } from "motion/react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { agentOrdersHref, agentProductsHref, normalizeAgentRef } from "@/lib/agent-ref";
+import { agentOrdersHref, agentProductsHref, normalizeAgentRef, withAgentRef } from "@/lib/agent-ref";
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Radar, Sparkles } from "lucide-react";
 import { AgentAccountMenu } from "./agent-account-menu";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import type { SupportContacts } from "@/lib/support";
@@ -35,13 +35,13 @@ export function SiteHeader({
   const [scrolled, setScrolled] = useState(false);
   useMotionValueEvent(scrollY, "change", (v) => setScrolled(v > 12));
 
-  const inOrderArea = pathname === "/orders" || pathname.startsWith("/order/");
-  const refCode = inOrderArea ? normalizeAgentRef(searchParams.get("ref")) : "";
+  // 代理码：URL 上的 ?ref= 优先，其次从代理店铺的 homeHref（/r/CODE）里取
   const entryCode = homeHref.startsWith("/r/") ? homeHref.slice(3) : "";
+  const refCode = normalizeAgentRef(searchParams.get("ref")) || normalizeAgentRef(entryCode);
   const effectiveHomeHref = refCode ? `/r/${refCode}` : homeHref;
-  const ordersRef = refCode || entryCode;
-  const ordersHref = agentOrdersHref(ordersRef);
-  const productsHref = agentProductsHref(ordersRef);
+  const ordersHref = agentOrdersHref(refCode);
+  const productsHref = agentProductsHref(refCode);
+  const radarHref = withAgentRef("/radar", refCode);
 
   const links = [
     {
@@ -61,9 +61,23 @@ export function SiteHeader({
           scrolled ? "glass-strong" : "border border-transparent",
         )}
       >
-        <Link href={effectiveHomeHref} className="rounded-xl outline-offset-4">
-          <Wordmark name={siteName} logoUrl={logoUrl} />
-        </Link>
+        <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+          <Link href={effectiveHomeHref} className="min-w-0 rounded-xl outline-offset-4">
+            <Wordmark name={siteName} logoUrl={logoUrl} />
+          </Link>
+          <Link
+            href={radarHref}
+            className={cn(
+              "ml-2 hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[13px] transition-colors sm:ml-3 md:inline-flex",
+              pathname.startsWith("/radar")
+                ? "border-brand/25 bg-brand/[0.09] font-medium text-brand"
+                : "border-foreground/[0.08] text-muted-foreground hover:border-brand/25 hover:text-brand",
+            )}
+          >
+            <Radar className="size-3.5" />
+            AI雷达
+          </Link>
+        </div>
 
         <nav className="flex min-w-0 items-center gap-0.5 sm:gap-1">
           <div className="hidden items-center gap-0.5 md:flex md:gap-1">
@@ -102,7 +116,12 @@ export function SiteHeader({
       </div>
 
     </header>
-    <MobileBottomNav showPromote={Boolean(agent)} productsHref={productsHref} ordersHref={ordersHref} />
+    <MobileBottomNav
+      showPromote={Boolean(agent)}
+      productsHref={productsHref}
+      ordersHref={ordersHref}
+      radarHref={radarHref}
+    />
     </>
   );
 }

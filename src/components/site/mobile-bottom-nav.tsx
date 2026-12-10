@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Megaphone, ReceiptText } from "lucide-react";
+import { LayoutGrid, Megaphone, Radar, ReceiptText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "全部商品", icon: LayoutGrid, match: (p: string) => p === "/" || p.startsWith("/products/") || p.startsWith("/r/") },
+  { href: "/radar", label: "AI雷达", icon: Radar, match: (p: string) => p.startsWith("/radar") },
   { href: "/orders", label: "我的订单", icon: ReceiptText, match: (p: string) => p === "/orders" || p.startsWith("/order/") },
   { href: "/promote", label: "推广中心", icon: Megaphone, match: (p: string) => p.startsWith("/promote") },
 ];
@@ -14,13 +15,15 @@ export function MobileBottomNav({
   showPromote = false,
   productsHref = "/#products",
   ordersHref = "/orders",
+  radarHref = "/radar",
 }: {
   showPromote?: boolean;
   productsHref?: string;
   ordersHref?: string;
+  radarHref?: string;
 }) {
   const pathname = usePathname();
-  const items = showPromote ? NAV : NAV.slice(0, 2);
+  const items = showPromote ? NAV : NAV.filter((item) => item.href !== "/promote");
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden">
@@ -28,7 +31,14 @@ export function MobileBottomNav({
         {items.map((item) => {
           const active = item.match(pathname);
           const Icon = item.icon;
-          const href = item.href === "/" ? productsHref : item.href === "/orders" ? ordersHref : item.href;
+          const href =
+            item.href === "/"
+              ? productsHref
+              : item.href === "/orders"
+                ? ordersHref
+                : item.href === "/radar"
+                  ? radarHref
+                  : item.href;
           const className = cn(
             "relative flex h-10 min-w-0 flex-1 touch-manipulation flex-col items-center justify-center gap-0 rounded-[17px] text-[10px] transition-colors",
             active ? "font-medium text-brand" : "text-muted-foreground",

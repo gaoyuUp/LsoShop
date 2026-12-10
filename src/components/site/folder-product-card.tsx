@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import type { PublicProduct } from "@/lib/catalog";
 import { formatPrice } from "@/lib/format";
+import { CountUp } from "@/components/site/count-up";
 import { useT } from "@/i18n/provider";
 import "./folder-product-card.css";
 
@@ -131,7 +132,12 @@ export function FolderProductCard({ product, index, href }: { product: PublicPro
               </div>
               <div className="fpc-price-row">
                 <span className="fpc-currency">¥</span>
-                <span className="fpc-price">{formatPrice(product.minPriceCents)}</span>
+                <CountUp
+                  value={product.minPriceCents / 100}
+                  decimals={2}
+                  duration={1100}
+                  className="fpc-price"
+                />
                 {product.variants.length > 1 && <span className="fpc-from">{t.product.from}</span>}
                 {product.compareAtPriceCents > product.minPriceCents && (
                   <span className="fpc-compare">¥{formatPrice(product.compareAtPriceCents)}</span>
@@ -193,7 +199,12 @@ export function FolderProductCard({ product, index, href }: { product: PublicPro
       <Link href={href} className="fpc-mobile-info" aria-label={`查看${product.name}详情`}>
         <div className="fpc-mobile-price">
           <span className="fpc-currency">¥</span>
-          <span className="fpc-price">{formatPrice(product.minPriceCents)}</span>
+          <CountUp
+            value={product.minPriceCents / 100}
+            decimals={2}
+            duration={1100}
+            className="fpc-price"
+          />
           {product.variants.length > 1 && <span className="fpc-from">{t.product.from}</span>}
           {product.compareAtPriceCents > product.minPriceCents && (
             <span className="fpc-compare">¥{formatPrice(product.compareAtPriceCents)}</span>

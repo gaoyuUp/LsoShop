@@ -483,3 +483,146 @@ export const affiliateEmailCodes = mysqlTable(
     index("idx_email_code_expires").on(t.expiresAt),
   ],
 );
+
+/* ==========================================================================
+ * AI 雷达
+ * 前台 /radar 展示「AI 动态」，/radar/codex 展示「Codex 重置」。
+ * 数据来源：后台手工录入，或 scripts/radar-import.ts 批量导入。
+ * ========================================================================== */
+
+/** AI 雷达 · 厂商分类（OpenAI / Claude / Gemini / Grok / Qwen / DeepSeek / 其他） */
+export const radarCategories = mysqlTable(
+  "radar_categories",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    /** 唯一标识，如 openai / anthropic / google */
+    slug: varchar("slug", { length: 32 }).notNull(),
+    /** 前台展示名，如 OpenAI / Claude / Gemini */
+    name: varchar("name", { length: 40 }).notNull(),
+    /** 主题色（十六进制），用于筛选标签与日历色块 */
+    color: varchar("color", { length: 16 }).notNull().default("#52525b"),
+    /** 排序，越小越靠前 */
+    sort: int("sort").notNull().default(0),
+    /** 是否在前台筛选栏展示 */
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("uk_radar_categories_slug").on(t.slug)],
+);
+
+/** AI 雷达 · 追踪的 X 账号 */
+export const radarAuthors = mysqlTable(
+  "radar_authors",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    /** X 用户名，不含 @，如 poteto */
+    handle: varchar("handle", { length: 64 }).notNull(),
+    /** 显示名，如 Lauren Tan */
+    name: varchar("name", { length: 80 }).notNull(),
+    /** 中文职位，如「Grok Bot 核心工程师」 */
+    roleZh: varchar("role_zh", { length: 120 }).notNull().default(""),
+    /** 英文职位 */
+    roleEn: varchar("role_en", { length: 120 }).notNull().default(""),
+    /** 所属机构，如 SpaceXSI / Grok */
+    company: varchar("company", { length: 80 }).notNull().default(""),
+    /** 头像（站内路径，如 /radar/avatars/poteto.webp） */
+    avatar: varchar("avatar", { length: 300 }).notNull().default(""),
+    /** 归属厂商分类 */
+    categoryId: int("category_id").notNull(),
+    /** 排序，越小越靠前 */
+    sort: int("sort").notNull().default(0),
+    /** 是否启用（停用后前台不展示其动态） */
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("uk_radar_authors_handle").on(t.handle),
+    index("idx_radar_authors_category").on(t.categoryId),
+  ],
+);
+
+/** AI 雷达 · 动态条目 */
+export const radarPosts = mysqlTable(
+  "radar_posts",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    /** 外部唯一 ID（来源站条目 ID），用于重复导入去重 */
+    externalId: varchar("external_id", { length: 64 }).notNull().default(""),
+    /** 发布账号 */
+    authorId: int("author_id").notNull(),
+    /** 厂商分类 */
+    categoryId: int("category_id").notNull(),
+    /** 内容类型：update 动态 | new_feature 新功能 | model_release 模型发布 | pricing_quota 价格额度 */
+    postCategory: varchar("post_category", { length: 24 }).notNull().default("update"),
+    /** 标题 */
+    title: varchar("title", { length: 300 }).notNull(),
+    /** 一句话导语 */
+    lead: varchar("lead", { length: 500 }).notNull().default(""),
+    /** 中文正文 */
+    body: text("body"),
+    /** 原文（原推英文内容） */
+    originalText: text("original_text"),
+    /** 标签数组，如 ["Grok","直播"] */
+    tags: json("tags"),
+    /** 配图（站内路径，如 /radar/media/xxx.webp） */
+    mediaUrl: varchar("media_url", { length: 300 }).notNull().default(""),
+    /** 媒体类型：photo | video | "" */
+    mediaKind: varchar("media_kind", { length: 16 }).notNull().default(""),
+    /** 配图原始宽度（用于占位，避免布局抖动） */
+    mediaWidth: int("media_width").notNull().default(0),
+    /** 配图原始高度 */
+    mediaHeight: int("media_height").notNull().default(0),
+    /**
+     * 多图配图数组：[{ url: 站内路径, kind: photo|video, width, height }]
+     * 单图时也写进这个数组（mediaUrl 保留首图，兼容旧逻辑）
+     */
+    mediaItems: json("media_items"),
+    /** 原帖链接 */
+    originalUrl: varchar("original_url", { length: 500 }).notNull().default(""),
+    /** 原帖发布时间（UTC） */
+    publishedAt: datetime("published_at", { mode: "date", fsp: 3 }).notNull(),
+    /** published 已发布 | draft 草稿 | hidden 已隐藏 */
+    status: varchar("status", { length: 16 }).notNull().default("published"),
+    /** 是否精选（前台置顶） */
+    featured: boolean("featured").notNull().default(false),
+    /** 阅读量 */
+    views: int("views").notNull().default(0),
+    /** 排序，越小越靠前（同时间下生效） */
+    sort: int("sort").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("uk_radar_posts_external").on(t.externalId),
+    index("idx_radar_posts_published").on(t.publishedAt),
+    index("idx_radar_posts_category").on(t.categoryId, t.status),
+  ],
+);
+
+/** Codex 重置 · 历次额度重置记录 */
+export const codexResets = mysqlTable(
+  "codex_resets",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    /** 外部唯一 ID（来源站记录 ID），用于重复导入去重 */
+    externalId: varchar("external_id", { length: 64 }).notNull().default(""),
+    /** regular 全员重置 | banked 重置卡 */
+    type: varchar("type", { length: 16 }).notNull().default("regular"),
+    /** 官方公告原文 */
+    text: text("text"),
+    /** 公告链接 */
+    url: varchar("url", { length: 500 }).notNull().default(""),
+    /** 公告时间（UTC） */
+    announcedAt: datetime("announced_at", { mode: "date", fsp: 3 }).notNull(),
+    /** 是否已确认生效 */
+    observed: boolean("observed").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("uk_codex_resets_external").on(t.externalId),
+    index("idx_codex_resets_time").on(t.announcedAt),
+  ],
+);

@@ -1,0 +1,153 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { ArrowUpRight } from "lucide-react";
+import { RadarShell } from "@/components/site/radar/radar-shell";
+import { RadarHero } from "@/components/site/radar/radar-hero";
+import { CodexCountdown } from "@/components/site/radar/reset-clock";
+import { CodexStats } from "@/components/site/radar/codex-stats";
+import { ResetCalendar } from "@/components/site/radar/reset-calendar";
+import { RadarRefreshButton } from "@/components/site/radar/refresh-button";
+import { CodexTimeline } from "@/components/site/radar/codex-timeline";
+import { getCodexOverview, loadCodexResetsPage } from "@/lib/radar";
+import { getLastSyncAt } from "@/lib/radar-sync";
+import { formatDateTimeMinute } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { normalizeAgentRef } from "@/lib/agent-ref";
+
+const PAGE_SIZE = 12;
+
+export const metadata: Metadata = {
+  title: "Codex 重置雷达 · 额度重置倒计时与历史记录",
+  description: "追踪 OpenAI Codex 额度全员重置与重置卡的倒计时、历次间隔和重置日历。",
+  alternates: { canonical: "/radar/codex" },
+};
+
+export default async function CodexResetPage({ searchParams }: PageProps<"/radar/codex">) {
+  await connection();
+  const sp = await searchParams;
+  const refCode = normalizeAgentRef(typeof sp.ref === "string" ? sp.ref : "");
+
+  const [overview, lastSyncAt, firstPage] = await Promise.all([
+    getCodexOverview(),
+    getLastSyncAt(),
+    loadCodexResetsPage({ offset: 0, limit: PAGE_SIZE }),
+  ]);
+  const {
+    resets,
+    lastResetAt,
+    avgIntervalDays,
+    regularCount,
+    bankedCount,
+    total,
+    last30Days,
+    prev30Days,
+    calendarCount,
+    elapsedMs,
+    todayKey,
+  } = overview;
+
+  const latest = resets[0];
+  const calendarRecords = resets.map((r) => ({ date: r.announcedAt.toISOString().slice(0, 10), type: r.type }));
+  const elapsedDays = elapsedMs / 86_400_000;
+  const latestAgoLabel = latest?.agoLabel ?? "";
+  const latestIsBanked = latest?.type === "banked";
+
+  return (
+    <RadarShell
+      active="codex"
+      refCode={refCode}
+      actions={<RadarRefreshButton lastSyncAt={lastSyncAt ? lastSyncAt.toISOString() : null} />}
+      hero={
+        <RadarHero
+          eyebrow={
+            <>
+              <span className="inline-flex items-center gap-1.5 text-foreground/85">
+                <span className="relative flex size-1.5">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand/70" />
+                  <span className="relative inline-flex size-1.5 rounded-full bg-brand" />
+                </span>
+                每分钟更新
+              </span>
+            </>
+          }
+          accent="Codex"
+          title="重置雷达"
+          desc="OpenAI 会不定期把所有付费用户的 Codex 额度重置一次，或者发一张重置卡。这里盯着公告，有消息就更新。"
+          footer={
+            latest ? (
+              <div className="rounded-xl border border-foreground/[0.08] bg-foreground/[0.03] px-3.5 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 font-medium",
+                        latestIsBanked ? "bg-amber-400/15 text-amber-500" : "bg-brand/15 text-brand",
+                      )}
+                    >
+                      {latestIsBanked ? "重置卡" : "全员重置"}
+                    </span>
+                    <span className="text-muted-foreground">公告于 {latestAgoLabel}</span>
+                  </div>
+                  {latest.url && (
+                    <a
+                      href={latest.url}
+                      target="_blank"
+                      rel="noreferrer noopener nofollow"
+                      className="inline-flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-brand"
+                    >
+                      查看原帖
+                      <ArrowUpRight className="size-3" />
+                    </a>
+                  )}
+                </div>
+                {latest.text && (
+                  <p className="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-foreground/85">{latest.text}</p>
+                )}
+              </div>
+            ) : null
+          }
+          right={
+            <CodexCountdown
+              lastResetAt={lastResetAt ? lastResetAt.toISOString() : null}
+              lastResetLabel={formatDateTimeMinute(lastResetAt)}
+              avgIntervalDays={avgIntervalDays}
+              initialElapsedMs={elapsedMs}
+            />
+          }
+        />
+      }
+    >
+      <CodexStats
+        avgIntervalDays={avgIntervalDays}
+        elapsedDays={elapsedDays}
+        total={total}
+        regularCount={regularCount}
+        bankedCount={bankedCount}
+        last30Days={last30Days}
+        prev30Days={prev30Days}
+      />
+
+      <section className="rounded-3xl border border-foreground/[0.07] bg-background/70 p-5 backdrop-blur-xl sm:p-6">
+        <ResetCalendar records={calendarRecords} today={todayKey} count={calendarCount} />
+      </section>
+
+      <section className="rounded-3xl border border-foreground/[0.07] bg-background/70 p-5 backdrop-blur-xl sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold">重置记录</h2>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">按公告发出的时间排，新的在前</p>
+          </div>
+          <span className="rounded-full bg-foreground/[0.05] px-2.5 py-1 text-[11px] text-muted-foreground">
+            共 {total} 条
+          </span>
+        </div>
+
+        <CodexTimeline initialRows={firstPage.rows} total={firstPage.total} />
+      </section>
+
+      <p className="px-1 text-[11px] leading-relaxed text-muted-foreground/80">
+        说明：重置时间为官方公告的发布时间（北京时间展示），不代表所有账号在同一时刻生效。平均间隔、累计次数直接取官方统计口径。
+      </p>
+    </RadarShell>
+  );
+}

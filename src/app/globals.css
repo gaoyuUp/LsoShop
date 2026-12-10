@@ -480,3 +480,53 @@ html.theme-blob::view-transition-group(root) {
     animation: none;
   }
 }
+
+/* AI 雷达：页面内容依次入场，切换板块时不再是硬切 */
+@keyframes radar-section-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.radar-stagger > * {
+  animation: radar-section-in 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.radar-stagger > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.radar-stagger > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.radar-stagger > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .radar-stagger > * {
+    animation: none;
+  }
+}
+
+/* AI 雷达 · 重置日历：从左往右一周一周铺开 */
+@keyframes radar-week-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.radar-week {
+  animation: radar-week-in 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 14ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .radar-week {
+    animation: none;
+  }
+}

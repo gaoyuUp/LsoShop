@@ -1,0 +1,1 @@
+ALTER TABLE `radar_posts` ADD `media_items` json;

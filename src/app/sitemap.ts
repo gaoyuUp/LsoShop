@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { absoluteUrl } from "@/lib/seo";
 
@@ -22,12 +22,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     new Date(0),
   );
 
+  // AI 雷达的最新动态时间，用于 sitemap 的 lastModified
+  const [radarLatest] = await db
+    .select({ publishedAt: schema.radarPosts.publishedAt })
+    .from(schema.radarPosts)
+    .where(eq(schema.radarPosts.status, "published"))
+    .orderBy(desc(schema.radarPosts.publishedAt))
+    .limit(1);
+
   return [
     {
       url: absoluteUrl("/"),
       lastModified: latestUpdate > new Date(0) ? latestUpdate : new Date(),
       changeFrequency: "weekly",
       priority: 1,
+    },
+    {
+      url: absoluteUrl("/radar"),
+      lastModified: radarLatest?.publishedAt ?? new Date(),
+      changeFrequency: "hourly",
+      priority: 0.9,
+    },
+    {
+      url: absoluteUrl("/radar/codex"),
+      lastModified: new Date(),
+      changeFrequency: "hourly",
+      priority: 0.8,
     },
     ...rows.map((product) => ({
       url: absoluteUrl(`/products/${product.slug}`),

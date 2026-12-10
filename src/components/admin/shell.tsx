@@ -15,6 +15,7 @@ import {
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  Radar,
   Settings,
   ShoppingBag,
   Sparkles,
@@ -38,6 +39,7 @@ const NAV = [
   { href: "/admin/orders", label: "订单", caption: "支付与发货", icon: ShoppingBag },
   { href: "/admin/agents", label: "代理", caption: "邀请码、代理与提现", icon: UsersRound },
   { href: "/admin/withdrawals", label: "提现", caption: "人工打款处理", icon: Wallet },
+  { href: "/admin/radar", label: "雷达", caption: "AI 动态与重置记录", icon: Radar },
   { href: "/admin/emails", label: "邮件", caption: "发送记录与预览", icon: Mail },
   { href: "/admin/settings", label: "设置", caption: "站点与账号安全", icon: Settings },
 ] as const;
