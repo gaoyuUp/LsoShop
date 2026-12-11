@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import type { CSSProperties } from "react";
+import { cn } from "@/lib/utils";
 
-type EffectPoint = {
+export type EffectPoint = {
   day: string;
   visitors: number;
   opens: number;
@@ -17,186 +19,222 @@ const SERIES = [
   { key: "paid" as const, label: "付款", color: "#f25c9d" },
 ];
 
+type SeriesKey = (typeof SERIES)[number]["key"];
+
 const W = 760;
 const H = 236;
 const PAD = { left: 36, right: 14, top: 16, bottom: 30 };
 const INNER_W = W - PAD.left - PAD.right;
 const INNER_H = H - PAD.top - PAD.bottom;
+const TICKS = 4;
+// 扫入遮罩的滑块比画布宽 1.5 倍，保证动画结束时柔边已经完全滑出右侧，右端不会残留半透明
+const REVEAL_W = W * 1.5;
+
+/** 把峰值向上取整到「好看」的刻度步长，避免出现 31/23/16/8 这种刻度 */
+function niceStep(raw: number) {
+  if (raw <= 1) return 1;
+  const exp = 10 ** Math.floor(Math.log10(raw));
+  const n = raw / exp;
+  const mult = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return Math.max(1, mult * exp);
+}
 
 export function PromoEffectChart({ effect }: { effect: EffectPoint[] }) {
   const [active, setActive] = useState<number | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
 
-  const maxValue = Math.max(1, ...effect.flatMap((row) => [row.visitors, row.opens, row.orders, row.paid]));
+  const peak = Math.max(0, ...effect.flatMap((row) => [row.visitors, row.opens, row.orders, row.paid]));
+  const allZero = peak === 0;
+  const step = allZero ? 1 : niceStep(peak / TICKS);
+  const top = allZero ? 1 : step * TICKS;
+
   const pointX = (i: number) => PAD.left + (effect.length <= 1 ? INNER_W / 2 : (i / (effect.length - 1)) * INNER_W);
-  const pointY = (value: number) => PAD.top + INNER_H - (value / maxValue) * INNER_H;
+  const pointY = (value: number) => PAD.top + INNER_H - (value / top) * INNER_H;
 
   const labelStep = effect.length <= 7 ? 1 : Math.ceil(effect.length / 6);
   const labelIndexes = new Set<number>();
   for (let i = 0; i < effect.length; i += labelStep) labelIndexes.add(i);
   if (effect.length > 0) labelIndexes.add(effect.length - 1);
 
-  const activeRow = active === null ? null : effect[active];
+  const linePath = (key: SeriesKey) => effect.map((row, i) => `${i === 0 ? "M" : "L"}${pointX(i).toFixed(2)},${pointY(row[key]).toFixed(2)}`).join(" ");
+
+  const activeRow = active === null || allZero ? null : effect[active];
   const activeX = active === null ? 0 : pointX(active);
-  const tooltipAlign =
-    active === null || effect.length === 1
-      ? "translateX(-50%)"
-      : active <= 1
-        ? "translateX(0)"
-        : active >= effect.length - 2
-          ? "translateX(-100%)"
-          : "translateX(-50%)";
+  const tooltipAlign = active === null || effect.length === 1 ? "translateX(-50%)" : active <= 1 ? "translateX(0)" : active >= effect.length - 2 ? "translateX(-100%)" : "translateX(-50%)";
 
   return (
-    <div className="mt-5 overflow-x-auto pb-1">
-      <div className="relative min-w-[620px]">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="w-full"
-          role="img"
-          aria-label="推广效果趋势图"
-          onPointerLeave={(event) => {
-            if (event.pointerType === "mouse") setActive(null);
-          }}
-        >
-          {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-            <g key={t}>
-              <line
-                x1={PAD.left}
-                x2={W - PAD.right}
-                y1={PAD.top + INNER_H * t}
-                y2={PAD.top + INNER_H * t}
-                stroke="currentColor"
-                strokeOpacity="0.06"
-                strokeWidth="1"
-              />
-              <text
-                x={PAD.left - 8}
-                y={PAD.top + INNER_H * t + 3}
-                textAnchor="end"
-                fontSize="9"
-                fill="currentColor"
-                opacity="0.4"
-              >
-                {Math.round(maxValue * (1 - t))}
-              </text>
-            </g>
-          ))}
+    <div className="mt-5">
+      <div className="relative">
+        <div className="overflow-x-auto pb-1">
+          <div className="relative min-w-[480px] sm:min-w-[620px]">
+            <svg
+              viewBox={`0 0 ${W} ${H}`}
+              className="w-full"
+              role="img"
+              aria-label="推广效果趋势图"
+              onPointerLeave={(event) => {
+                if (event.pointerType === "mouse") {
+                  setActive(null);
+                  setFocus(null);
+                }
+              }}
+            >
+              <defs>
+                {/* 左→右渐变扫入：遮罩里一块带柔边的白块从左侧滑进来，切换周期会重新播放 */}
+                <linearGradient id="promo-reveal-grad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#fff" stopOpacity="1" />
+                  <stop offset="0.75" stopColor="#fff" stopOpacity="1" />
+                  <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                </linearGradient>
+                <mask id="promo-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+                  <rect className="chart-reveal" style={{ "--reveal-from": `${-REVEAL_W}px` } as CSSProperties} x="0" y="0" width={REVEAL_W} height={H} fill="url(#promo-reveal-grad)" />
+                </mask>
+              </defs>
 
-          {effect.map((row, i) =>
-            labelIndexes.has(i) ? (
-              <text
-                key={`label-${row.day}`}
-                x={pointX(i)}
-                y={H - 8}
-                textAnchor={i === 0 ? "start" : i === effect.length - 1 ? "end" : "middle"}
-                fontSize="9"
-                fill="currentColor"
-                opacity="0.45"
-              >
-                {row.day.slice(5)}
-              </text>
-            ) : null,
-          )}
+              {/* 网格 */}
+              {Array.from({ length: TICKS + 1 }, (_, i) => {
+                const value = top - step * i;
+                const y = PAD.top + (INNER_H * i) / TICKS;
+                return (
+                  <g key={i}>
+                    <line
+                      x1={PAD.left}
+                      x2={W - PAD.right}
+                      y1={y}
+                      y2={y}
+                      stroke="currentColor"
+                      strokeOpacity={i === TICKS ? 0.14 : 0.07}
+                      strokeWidth="1"
+                      strokeDasharray={i === TICKS ? undefined : "2 4"}
+                    />
+                    <text x={PAD.left - 8} y={y + 3} textAnchor="end" fontSize="9" fill="currentColor" opacity="0.4">
+                      {allZero ? (i === TICKS ? "0" : "") : Math.round(value)}
+                    </text>
+                  </g>
+                );
+              })}
 
-          {SERIES.map((series) => (
-            <g key={series.key}>
-              <polyline
-                fill="none"
-                stroke={series.color}
-                strokeWidth="2"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                points={effect.map((row, i) => `${pointX(i)},${pointY(row[series.key])}`).join(" ")}
-              />
-              {effect.map((row, i) => (
-                <circle
-                  key={i}
-                  cx={pointX(i)}
-                  cy={pointY(row[series.key])}
-                  r={effect.length <= 7 ? 2.4 : 1.2}
-                  fill={series.color}
-                />
-              ))}
-            </g>
-          ))}
+              {/* 横轴日期 */}
+              {effect.map((row, i) =>
+                labelIndexes.has(i) ? (
+                  <text key={`label-${row.day}`} x={pointX(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === effect.length - 1 ? "end" : "middle"} fontSize="9" fill="currentColor" opacity="0.45">
+                    {row.day.slice(5)}
+                  </text>
+                ) : null,
+              )}
 
-          {activeRow && (
-            <>
-              <line
-                x1={activeX}
-                x2={activeX}
-                y1={PAD.top}
-                y2={PAD.top + INNER_H}
-                stroke="currentColor"
-                strokeOpacity="0.2"
-                strokeDasharray="3 3"
-              />
-              {SERIES.map((series) => (
-                <circle
-                  key={series.key}
-                  cx={activeX}
-                  cy={pointY(activeRow[series.key])}
-                  r="3.5"
-                  fill={series.color}
-                  stroke="white"
-                  strokeWidth="1.5"
-                />
-              ))}
-            </>
-          )}
+              {/* 曲线：整组套一层扫入遮罩，从左到右渐显 */}
+              {!allZero && (
+                <g mask="url(#promo-reveal)">
+                  {SERIES.map((series) => (
+                    <g key={series.key} style={{ opacity: focus && focus !== series.key ? 0.16 : 1 }} className="transition-opacity duration-200">
+                      <path d={linePath(series.key)} fill="none" stroke={series.color} strokeWidth={focus === series.key ? 2.6 : 2} strokeLinejoin="round" strokeLinecap="round" />
+                      {effect.map((row, i) => (
+                        <circle key={`${series.key}-${row.day}`} cx={pointX(i)} cy={pointY(row[series.key])} r={effect.length <= 7 ? 2.6 : 1.4} fill={series.color} />
+                      ))}
+                    </g>
+                  ))}
+                </g>
+              )}
 
-          {effect.map((row, i) => {
-            const bandWidth = INNER_W / effect.length;
-            return (
-              <rect
-                key={row.day}
-                x={PAD.left + i * bandWidth}
-                y={PAD.top}
-                width={bandWidth}
-                height={INNER_H}
-                fill="transparent"
-                pointerEvents="all"
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse") setActive(i);
+              {/* 全零周期的空状态 */}
+              {allZero && (
+                <g className="chart-dot">
+                  <text x={PAD.left + INNER_W / 2} y={PAD.top + INNER_H / 2 - 4} textAnchor="middle" fontSize="12" fill="currentColor" opacity="0.55">
+                    这个周期还没有推广数据
+                  </text>
+                  <text x={PAD.left + INNER_W / 2} y={PAD.top + INNER_H / 2 + 13} textAnchor="middle" fontSize="9.5" fill="currentColor" opacity="0.35">
+                    把链接或海报分享出去，数据会逐日累积
+                  </text>
+                </g>
+              )}
+
+              {/* 悬停参考线与焦点 */}
+              {activeRow && (
+                <>
+                  <line x1={activeX} x2={activeX} y1={PAD.top} y2={PAD.top + INNER_H} stroke="currentColor" strokeOpacity="0.22" strokeDasharray="3 3" />
+                  {SERIES.map((series) => (
+                    <circle key={series.key} cx={activeX} cy={pointY(activeRow[series.key])} r="3.6" fill={series.color} stroke="var(--background)" strokeWidth="1.6" className="chart-dot" />
+                  ))}
+                </>
+              )}
+
+              {/* 命中区 */}
+              {!allZero &&
+                effect.map((row, i) => {
+                  const bandWidth = INNER_W / effect.length;
+                  return (
+                    <rect
+                      key={row.day}
+                      x={PAD.left + i * bandWidth}
+                      y={PAD.top}
+                      width={bandWidth}
+                      height={INNER_H}
+                      fill="transparent"
+                      pointerEvents="all"
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === "mouse") setActive(i);
+                      }}
+                      onPointerDown={() => setActive(i)}
+                      onClick={() => setActive(i)}
+                    />
+                  );
+                })}
+            </svg>
+            {activeRow && (
+              <div
+                className="pointer-events-none absolute top-1 z-10 w-44 rounded-xl border border-foreground/10 bg-popover/95 p-2.5 shadow-xl backdrop-blur"
+                style={{
+                  left: `${(activeX / W) * 100}%`,
+                  transform: tooltipAlign,
                 }}
-                onPointerDown={() => setActive(i)}
-                onClick={() => setActive(i)}
-              />
-            );
-          })}
-        </svg>
-
-        {activeRow && (
-          <div
-            className="pointer-events-none absolute top-1 z-10 w-44 rounded-xl border border-foreground/10 bg-popover/95 p-2.5 shadow-xl backdrop-blur"
-            style={{ left: `${(activeX / W) * 100}%`, transform: tooltipAlign }}
-          >
-            <div className="text-[10px] font-medium text-muted-foreground">{activeRow.day}</div>
-            <div className="mt-1.5 space-y-1">
-              {SERIES.map((series) => (
-                <div key={series.key} className="flex items-center justify-between gap-3 text-[11px]">
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <span className="size-2 rounded-full" style={{ background: series.color }} />
-                    {series.label}
-                  </span>
-                  <span className="font-mono font-semibold">{activeRow[series.key]}</span>
+              >
+                <div className="text-[10px] font-medium text-muted-foreground">{activeRow.day}</div>
+                <div className="mt-1.5 space-y-1">
+                  {SERIES.map((series) => (
+                    <div key={series.key} className="flex items-center justify-between gap-3 text-[11px]">
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <span className="size-2 rounded-full" style={{ background: series.color }} />
+                        {series.label}
+                      </span>
+                      <span className="font-mono font-semibold tabular-nums">{activeRow[series.key]}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
+        {/* 移动端右缘渐隐，提示图表可横向滑动 */}
+        <span className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent dark:from-[#15131b] sm:hidden" />
       </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-4">
+        <div className={cn("flex flex-wrap gap-1", allZero && "pointer-events-none opacity-45")}>
           {SERIES.map((series) => (
-            <span key={series.key} className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="size-2 rounded-full" style={{ background: series.color }} />
+            <button
+              key={series.key}
+              type="button"
+              onPointerEnter={() => setFocus(series.key)}
+              onPointerLeave={() => setFocus(null)}
+              onClick={() => setFocus((prev) => (prev === series.key ? null : series.key))}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px] transition-colors",
+                focus === series.key ? "bg-foreground/[0.06] text-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <span
+                className="size-2 rounded-full transition-transform duration-200"
+                style={{
+                  background: series.color,
+                  transform: focus === series.key ? "scale(1.35)" : "scale(1)",
+                }}
+              />
               {series.label}
-            </span>
+            </button>
           ))}
         </div>
-        <span className="text-[10px] text-muted-foreground/70">悬停或点击曲线查看当日数据</span>
+        <span className="text-[10px] text-muted-foreground/70">{allZero ? "当前周期还没有推广数据" : "悬停查看当日数据 · 点图例可单独看某条线"}</span>
       </div>
     </div>
   );

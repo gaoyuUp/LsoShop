@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
-import { RadarAdminNav } from "@/components/admin/radar-admin-nav";
 import { deleteCodexResetAction, updateCodexResetAction } from "@/lib/actions/radar";
 import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
@@ -48,7 +47,6 @@ export default async function EditCodexResetPage({ params, searchParams }: PageP
               删除
             </ConfirmSubmit>
           </form>
-          <RadarAdminNav active="codex" />
         </div>
       </div>
 

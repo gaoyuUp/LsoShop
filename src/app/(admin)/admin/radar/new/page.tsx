@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowLeft } from "lucide-react";
-import { RadarAdminNav } from "@/components/admin/radar-admin-nav";
 import { RadarPostForm } from "@/components/admin/radar-post-form";
 import { createRadarPostAction } from "@/lib/actions/radar";
 import { getRadarTaxonomy } from "@/lib/radar";
@@ -25,7 +24,6 @@ export default async function NewRadarPostPage({ searchParams }: PageProps<"/adm
           </Link>
           <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">新增动态</h1>
         </div>
-        <RadarAdminNav active="posts" />
       </div>
 
       {typeof sp.error === "string" && (

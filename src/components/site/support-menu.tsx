@@ -5,14 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { copyText } from "@/lib/clipboard";
-import {
-  SUPPORT_CHANNELS,
-  SUPPORT_LABEL,
-  hasSupport,
-  supportHref,
-  type SupportChannel,
-  type SupportContacts,
-} from "@/lib/support";
+import { SUPPORT_CHANNELS, SUPPORT_LABEL, hasSupport, supportHref, type SupportChannel, type SupportContacts } from "@/lib/support";
 import { useT } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
 import { SUPPORT_TONE, SupportChannelIcon } from "./support-icons";
@@ -51,74 +44,68 @@ export function SupportMenu({ support }: { support: SupportContacts }) {
       <PopoverContent
         align="end"
         side="bottom"
-        sideOffset={10}
-        className="w-[300px] max-w-[calc(100vw-1.5rem)] gap-0 overflow-hidden rounded-2xl border-0 bg-popover p-0 shadow-[0_24px_70px_-24px_rgba(20,10,60,0.45)] ring-1 ring-foreground/10 sm:w-[360px]"
+        sideOffset={8}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onFocusOutside={(e) => e.preventDefault()}
+        className="w-[248px] max-w-[calc(100vw-1.5rem)] gap-0 overflow-hidden rounded-xl border-0 bg-popover p-1.5 shadow-[0_18px_48px_-22px_rgba(20,10,60,0.42)] ring-1 ring-foreground/10"
       >
-        <div className="relative overflow-hidden border-b border-foreground/[0.06] bg-gradient-to-br from-brand/[0.1] via-background to-background px-3.5 py-3 sm:px-4 sm:py-4">
-          <div className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full bg-brand/15 blur-3xl" />
-          <div className="relative flex items-center gap-2.5 sm:gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-foreground text-background shadow-sm sm:size-10">
-              <Headset className="size-4 sm:size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-semibold tracking-tight sm:text-sm">联系客服</div>
-              <p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground sm:text-[11px]">订单、交付或使用问题，都可以找我们</p>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-              可联系
-            </span>
-          </div>
+        <div className="flex items-center justify-between px-1.5 pb-1 pt-0.5">
+          <span className="text-[10px] font-medium tracking-wide text-muted-foreground">联系客服</span>
+          <span className="flex items-center gap-1 text-[9px] text-emerald-600 dark:text-emerald-400">
+            <span className="size-1 rounded-full bg-emerald-500" />
+            可联系
+          </span>
         </div>
 
-        <div className="space-y-1 p-2 sm:space-y-1.5 sm:p-3">
-          {channels.map((channel, i) => {
-            const value = support[channel].trim();
-            const href = supportHref(channel, value);
-            return (
-              <motion.div
-                key={channel}
-                initial={{ opacity: 0, y: 7 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.04 + i * 0.045, duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center gap-2 rounded-lg border border-transparent px-2 py-1.5 transition hover:border-foreground/[0.07] hover:bg-foreground/[0.025] sm:gap-2.5 sm:rounded-xl sm:py-2"
-              >
-                <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg sm:size-8", SUPPORT_TONE[channel])}>
-                  <SupportChannelIcon channel={channel} className="size-3.5 sm:size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[10px] text-muted-foreground">{SUPPORT_LABEL[channel]}</div>
-                  <div className="mt-0.5 break-words font-mono text-[11px] font-medium leading-relaxed">{channel === "email" && value.includes("@") ? <>{value.split("@")[0]}@<wbr />{value.split("@").slice(1).join("@")}</> : value}</div>
-                </div>
-                <div className="flex shrink-0 items-center gap-0.5">
-                  {href && (
-                    <a
-                      href={href}
-                      target={channel === "telegram" ? "_blank" : undefined}
-                      rel={channel === "telegram" ? "noreferrer noopener" : undefined}
-                      title={channel === "email" ? "发送邮件" : "打开 Telegram"}
-                      className="grid size-7 place-items-center rounded-lg text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
-                    >
-                      <ExternalLink className="size-3" />
-                    </a>
+        {channels.map((channel, i) => {
+          const value = support[channel].trim();
+          const href = supportHref(channel, value);
+          return (
+            <motion.div
+              key={channel}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.03 + i * 0.03, duration: 0.2 }}
+              className="group flex items-center gap-1.5 rounded-lg px-1.5 py-1.5 transition-colors hover:bg-foreground/[0.045]"
+            >
+              <span className={cn("grid size-6 shrink-0 place-items-center rounded-md", SUPPORT_TONE[channel])}>
+                <SupportChannelIcon channel={channel} className="size-3.5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-mono text-[11px] font-medium leading-tight" title={value}>
+                  {channel === "email" && value.includes("@") ? (
+                    <>
+                      {value.split("@")[0]}@<wbr />
+                      {value.split("@").slice(1).join("@")}
+                    </>
+                  ) : (
+                    value
                   )}
-                  <button
-                    type="button"
-                    onClick={() => copy(channel)}
-                    title="复制"
-                    className="grid size-7 place-items-center rounded-lg text-muted-foreground transition hover:bg-foreground/[0.06] hover:text-foreground"
-                  >
-                    {copied === channel ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
-                  </button>
                 </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        <div className="border-t border-foreground/[0.06] px-3.5 py-2 text-[9px] leading-relaxed text-muted-foreground sm:px-4 sm:py-2.5 sm:text-[10px]">
-          咨询时请附上订单号，方便快速定位问题。
-        </div>
+                <div className="text-[9px] leading-tight text-muted-foreground">{SUPPORT_LABEL[channel]}</div>
+              </div>
+              {href && (
+                <a
+                  href={href}
+                  target={channel === "telegram" ? "_blank" : undefined}
+                  rel={channel === "telegram" ? "noreferrer noopener" : undefined}
+                  title={channel === "email" ? "发送邮件" : "打开 Telegram"}
+                  className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground/70 opacity-0 transition hover:bg-foreground/[0.07] hover:text-foreground group-hover:opacity-100"
+                >
+                  <ExternalLink className="size-3" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => copy(channel)}
+                title="复制"
+                className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground/70 transition hover:bg-foreground/[0.07] hover:text-foreground"
+              >
+                {copied === channel ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
+              </button>
+            </motion.div>
+          );
+        })}
       </PopoverContent>
     </Popover>
   );

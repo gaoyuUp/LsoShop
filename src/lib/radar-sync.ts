@@ -322,9 +322,11 @@ export async function syncRadar({ maxPages = 15 }: { maxPages?: number } = {}): 
   }
 }
 
+/** 同步冷却：10 分钟内不重复请求上游，前台刷新按钮与后台同步接口共用 */
+export const SYNC_COOLDOWN_MS = 10 * 60_000;
+
 /** 上次同步时间（前台展示「x 分钟前更新」） */
-export async function getLastSyncAt(): Promise<Date | null> {
-  const [row] = await db.select().from(settings).where(eq(settings.key, "radar.lastSyncAt")).limit(1);
+export async function getLastSyncAt(): Promise<Date | null> {  const [row] = await db.select().from(settings).where(eq(settings.key, "radar.lastSyncAt")).limit(1);
   if (!row) return null;
   const date = new Date(row.value);
   return Number.isNaN(date.getTime()) ? null : date;

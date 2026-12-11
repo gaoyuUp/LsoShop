@@ -22,7 +22,7 @@ export default async function PromoteLayout({ children }: LayoutProps<"/promote"
       <PromoteBackground />
       <SiteHeader support={support} agent={headerAgent} siteName={site.name} logoUrl={site.logoUrl} />
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6">
-        <PromotionNav agent={headerAgent} />
+        <PromotionNav />
         <div className="mt-6"><PromotePageTransition>{children}</PromotePageTransition></div>
       </main>
       <SiteFooter siteName={site.name} logoUrl={site.logoUrl} />

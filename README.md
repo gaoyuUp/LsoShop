@@ -58,7 +58,7 @@
 - 两个页签用滑块切换（带过渡动画），页面内容依次淡入
 - 顶部信息卡鼠标移上去有跟随光标的品牌色高光（`hero-glow.tsx`），雷达图节点悬停会放大并浮出名称
 
-后台 `/admin/radar` 分三个页签：动态（增删改、隐藏、精选）、重置记录（增删改）、分类与账号（厂商分类、追踪账号）。图片放在 `public/radar/avatars`、`public/radar/media` 与 `public/radar/vendors`（六个模型的官方 logo，SVG 内联成组件 `vendor-logos.tsx`），随项目一起部署。
+后台 `/admin/radar` 分三个页签：动态（只读列表 + 筛选 + 手动同步 + 每行「详情」弹窗预览全文/配图/原文）、重置记录（统计卡 + 只读列表）、分类与账号（厂商分类可拖拽排序、追踪账号只读）。三个页签的标题与子导航放在 `radar/layout.tsx` 里常驻，切换时滑块跟随、布局不重排；数据以上游同步为主，增删改界面暂时收起（服务端 action 保留，`/admin/radar/new`、`/admin/radar/[id]` 等编辑路由仍可通过地址访问）。图片放在 `public/radar/avatars`、`public/radar/media` 与 `public/radar/vendors`（六个模型的官方 logo，SVG 内联成组件 `vendor-logos.tsx`），随项目一起部署。
 
 ### 数据表
 
@@ -77,8 +77,11 @@ pnpm db:radar
 
 ### 数据同步
 
-- 后台 `/admin/radar` 右上角「获取最新数据」：拉取上游最新动态、账号、重置记录与配图，写库后刷新页面
-- 前台 `/radar`、`/radar/codex` 右上角「刷新数据」：同一套同步逻辑，带 60 秒冷却，避免连续点击把上游打爆
+- 后台 `/admin/radar` 工具栏「同步」：拉取上游最新动态、账号、重置记录与配图，写库后刷新页面（同样受 10 分钟冷却限制）
+- 前台 `/radar`、`/radar/codex` **不提供手动刷新**，右上角只显示「x 分钟前更新」；数据完全由服务端定时同步与访问兜底维持
+- 同步间隔统一为 **10 分钟**：`SYNC_COOLDOWN_MS` 定义在 `src/lib/radar-sync.ts`，前台刷新与后台同步接口共用同一份冷却判断，10 分钟内重复触发会提示剩余等待时间，不重复请求上游
+- **自动同步**：`src/instrumentation.ts` 在服务启动时注册定时器，启动 20 秒后先补一次，之后每 10 分钟检查一次，距上次同步超过间隔就自动拉取，无需人工点击
+- **访问兜底**：`/radar`、`/radar/codex` 渲染前会调用 `ensureFreshRadar()`，数据过期则先同步再出页面（最多等 8 秒，超时先渲染旧数据、同步在后台继续）；同步失败后 5 分钟内不重试，避免上游故障时每次访问都卡住
 - 同步实现见 `src/lib/radar-sync.ts`：cursor 翻页拉动态，按 `external_id` 去重；已存在的条目只更新内容，不改后台设置的 `status` / `featured` / `sort`
 - Codex 统计口径不自己推算：同步时把上游 `stats.avg_interval_days` / `total` / `last_reset_at` 原样存进 `settings` 表 `radar.codexStats`，前台直接读；只有没同步过才退化成按历史间隔估算
 - 命令行同步（可接 crontab）：`pnpm db:sync`
@@ -205,6 +208,9 @@ pnpm dev
 登录后进入 `/promote`：
 
 - 概览：开张引导、佣金/客户统计、待打款、推广码/二维码、推广规则、推广效果趋势与分码统计
+  - 推广效果面板（`src/components/agent/promo-effect-panel.tsx`）：服务端一次取回今天 / 7 / 30 / 90 天四份数据，切换周期纯客户端完成，只改地址栏 `?days=`（`history.replaceState`），不重新请求、不跳锚点、不回页面顶部
+  - 趋势图（`promo-effect-chart.tsx`）用 `pathLength={1}` + `stroke-dasharray` 做描边生长，数据点延迟淡入；Y 轴按峰值取整到好看刻度，整段周期无数据时显示空状态而不是一条贴底直线；点图例可单独聚焦某条线
+  - 每日明细默认在数据稀疏时只显示「有数据」的天，零值行降透明度、不画条形；底部渐隐提示可继续滚动；移动端隐藏条形让 5 列直接排下
 - 订单：客户单 / 自购单、时间筛选、CSV 导出、订单详情
 - 排行榜：按动态商品筛选，销售额/单数，今日/本周/本月/全部
 - 客户价：分类 + 规格级价格、价位码创建/启用/分享

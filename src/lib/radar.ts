@@ -460,6 +460,12 @@ export async function listAdminRadarPosts({
       tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
       body: row.body ?? "",
       originalText: row.originalText ?? "",
+      media: normalizeMedia(row.mediaItems, {
+        url: row.mediaUrl,
+        kind: row.mediaKind,
+        width: row.mediaWidth,
+        height: row.mediaHeight,
+      }),
     })) as unknown as AdminRadarPost[],
   };
 }

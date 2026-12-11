@@ -33,7 +33,12 @@ export function SiteHeader({
   const searchParams = useSearchParams();
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
-  useMotionValueEvent(scrollY, "change", (v) => setScrolled(v > 12));
+  // compact：离开首屏后把导航栏收回常规宽度，形成"展开 → 收拢"的缩放感
+  const [compact, setCompact] = useState(false);
+  useMotionValueEvent(scrollY, "change", (v) => {
+    setScrolled(v > 12);
+    setCompact(v > 48);
+  });
 
   // 代理码：URL 上的 ?ref= 优先，其次从代理店铺的 homeHref（/r/CODE）里取
   const entryCode = homeHref.startsWith("/r/") ? homeHref.slice(3) : "";
@@ -57,8 +62,9 @@ export function SiteHeader({
     <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
       <div
         className={cn(
-          "mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 rounded-2xl px-2.5 transition-all duration-500 sm:px-4",
+          "mx-auto flex h-14 items-center justify-between gap-2 rounded-2xl px-2.5 transition-all duration-500 ease-out sm:px-4 motion-reduce:transition-none",
           scrolled ? "glass-strong" : "border border-transparent",
+          compact ? "max-w-6xl" : "max-w-[1120px]",
         )}
       >
         <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">

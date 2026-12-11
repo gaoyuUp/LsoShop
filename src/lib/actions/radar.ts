@@ -1,16 +1,18 @@
 "use server";
 
-import { and, eq, ne, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth/admin";
-import { syncRadar } from "@/lib/radar-sync";
+import { getLastSyncAt, syncRadar, SYNC_COOLDOWN_MS } from "@/lib/radar-sync";
 
-const { radarCategories, radarAuthors, radarPosts, codexResets } = schema;
+const { radarCategories, radarPosts, codexResets } = schema;
 
 function text(fd: FormData, key: string, max = 4000) {
-  return String(fd.get(key) ?? "").trim().slice(0, max);
+  return String(fd.get(key) ?? "")
+    .trim()
+    .slice(0, max);
 }
 function int(fd: FormData, key: string, fallback = 0) {
   const n = Number(fd.get(key));
@@ -84,9 +86,7 @@ export async function createRadarPostAction(fd: FormData) {
     .values({
       ...data,
       publishedAt: data.publishedAt!,
-      mediaItems: data.mediaUrl
-        ? [{ url: data.mediaUrl, kind: data.mediaKind || "photo", width: data.mediaWidth, height: data.mediaHeight }]
-        : [],
+      mediaItems: data.mediaUrl ? [{ url: data.mediaUrl, kind: data.mediaKind || "photo", width: data.mediaWidth, height: data.mediaHeight }] : [],
     })
     .$returningId();
   refresh();
@@ -104,19 +104,14 @@ export async function updateRadarPostAction(fd: FormData) {
   if (!data.publishedAt) backTo(`/admin/radar/${id}`, { error: "请填写发布时间" });
 
   // 后台只改首图：首图没变就保留同步进来的多图数组，别把多图压成一张
-  const [existing] = await db
-    .select({ mediaUrl: radarPosts.mediaUrl, mediaItems: radarPosts.mediaItems })
-    .from(radarPosts)
-    .where(eq(radarPosts.id, id))
-    .limit(1);
+  const [existing] = await db.select({ mediaUrl: radarPosts.mediaUrl, mediaItems: radarPosts.mediaItems }).from(radarPosts).where(eq(radarPosts.id, id)).limit(1);
   const keepMulti = existing && existing.mediaUrl === data.mediaUrl && Array.isArray(existing.mediaItems);
-  const mediaItems = keepMulti
-    ? existing.mediaItems
-    : data.mediaUrl
-      ? [{ url: data.mediaUrl, kind: data.mediaKind || "photo", width: data.mediaWidth, height: data.mediaHeight }]
-      : [];
+  const mediaItems = keepMulti ? existing.mediaItems : data.mediaUrl ? [{ url: data.mediaUrl, kind: data.mediaKind || "photo", width: data.mediaWidth, height: data.mediaHeight }] : [];
 
-  await db.update(radarPosts).set({ ...data, mediaItems, publishedAt: data.publishedAt! }).where(eq(radarPosts.id, id));
+  await db
+    .update(radarPosts)
+    .set({ ...data, mediaItems, publishedAt: data.publishedAt! })
+    .where(eq(radarPosts.id, id));
   refresh();
   redirect(`/admin/radar/${id}?saved=1`);
 }
@@ -128,29 +123,6 @@ export async function deleteRadarPostAction(fd: FormData) {
   await db.delete(radarPosts).where(eq(radarPosts.id, id));
   refresh();
   redirect("/admin/radar?deleted=1");
-}
-
-export async function toggleRadarPostStatusAction(fd: FormData) {
-  await requireAdmin();
-  const id = int(fd, "id");
-  if (!id) return;
-  const [row] = await db.select({ status: radarPosts.status }).from(radarPosts).where(eq(radarPosts.id, id));
-  if (!row) return;
-  await db
-    .update(radarPosts)
-    .set({ status: row.status === "published" ? "hidden" : "published" })
-    .where(eq(radarPosts.id, id));
-  refresh();
-}
-
-export async function toggleRadarPostFeaturedAction(fd: FormData) {
-  await requireAdmin();
-  const id = int(fd, "id");
-  if (!id) return;
-  const [row] = await db.select({ featured: radarPosts.featured }).from(radarPosts).where(eq(radarPosts.id, id));
-  if (!row) return;
-  await db.update(radarPosts).set({ featured: !row.featured }).where(eq(radarPosts.id, id));
-  refresh();
 }
 
 /* ---------------------------- 重置记录 ---------------------------- */
@@ -165,22 +137,16 @@ function resetPayload(fd: FormData) {
   };
 }
 
-export async function createCodexResetAction(fd: FormData) {
-  await requireAdmin();
-  const data = resetPayload(fd);
-  if (!data.announcedAt) backTo("/admin/radar/codex", { error: "请选择公告时间" });
-  await db.insert(codexResets).values({ ...data, announcedAt: data.announcedAt! });
-  refresh();
-  redirect("/admin/radar/codex?created=1");
-}
-
 export async function updateCodexResetAction(fd: FormData) {
   await requireAdmin();
   const id = int(fd, "id");
   if (!id) backTo("/admin/radar/codex", { error: "参数错误" });
   const data = resetPayload(fd);
   if (!data.announcedAt) backTo(`/admin/radar/codex/${id}`, { error: "请选择公告时间" });
-  await db.update(codexResets).set({ ...data, announcedAt: data.announcedAt! }).where(eq(codexResets.id, id));
+  await db
+    .update(codexResets)
+    .set({ ...data, announcedAt: data.announcedAt! })
+    .where(eq(codexResets.id, id));
   refresh();
   redirect(`/admin/radar/codex/${id}?saved=1`);
 }
@@ -196,124 +162,21 @@ export async function deleteCodexResetAction(fd: FormData) {
 
 /* ---------------------------- 分类管理 ---------------------------- */
 
-export async function createRadarCategoryAction(fd: FormData) {
+/** 分类拖拽排序：按传入的 id 顺序重排 sort（步长 10，方便以后插队） */
+export async function reorderRadarCategoriesAction(ids: number[]) {
   await requireAdmin();
-  const slug = text(fd, "slug", 32).toLowerCase().replace(/[^a-z0-9_-]/g, "");
-  const name = text(fd, "name", 40);
-  if (!slug || !name) backTo("/admin/radar/taxonomy", { error: "分类标识和名称都要填" });
-  const [dup] = await db.select({ id: radarCategories.id }).from(radarCategories).where(eq(radarCategories.slug, slug));
-  if (dup) backTo("/admin/radar/taxonomy", { error: `分类标识「${slug}」已存在` });
-  await db.insert(radarCategories).values({
-    slug,
-    name,
-    color: text(fd, "color", 16) || "#52525b",
-    sort: int(fd, "sort"),
+  const clean = ids.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0);
+  if (clean.length === 0) return { ok: false, error: "没有可排序的分类" };
+  await db.transaction(async (tx) => {
+    for (let i = 0; i < clean.length; i++) {
+      await tx
+        .update(radarCategories)
+        .set({ sort: (i + 1) * 10 })
+        .where(eq(radarCategories.id, clean[i]));
+    }
   });
   refresh();
-  redirect("/admin/radar/taxonomy?saved=1");
-}
-
-export async function updateRadarCategoryAction(fd: FormData) {
-  await requireAdmin();
-  const id = int(fd, "id");
-  if (!id) return;
-  await db
-    .update(radarCategories)
-    .set({
-      name: text(fd, "name", 40),
-      color: text(fd, "color", 16) || "#52525b",
-      sort: int(fd, "sort"),
-      enabled: bool(fd, "enabled"),
-    })
-    .where(eq(radarCategories.id, id));
-  refresh();
-  redirect("/admin/radar/taxonomy?saved=1");
-}
-
-export async function deleteRadarCategoryAction(fd: FormData) {
-  await requireAdmin();
-  const id = int(fd, "id");
-  if (!id) return;
-  const [used] = await db
-    .select({ n: sql<number>`COUNT(*)`.mapWith(Number) })
-    .from(radarPosts)
-    .where(eq(radarPosts.categoryId, id));
-  if ((used?.n ?? 0) > 0) backTo("/admin/radar/taxonomy", { error: "该分类下还有动态，先把动态换到别的分类" });
-  const [authorUsed] = await db
-    .select({ n: sql<number>`COUNT(*)`.mapWith(Number) })
-    .from(radarAuthors)
-    .where(eq(radarAuthors.categoryId, id));
-  if ((authorUsed?.n ?? 0) > 0) backTo("/admin/radar/taxonomy", { error: "该分类下还有账号，先调整账号归属" });
-  await db.delete(radarCategories).where(eq(radarCategories.id, id));
-  refresh();
-  redirect("/admin/radar/taxonomy?saved=1");
-}
-
-/* ---------------------------- 账号管理 ---------------------------- */
-
-export async function createRadarAuthorAction(fd: FormData) {
-  await requireAdmin();
-  const handle = text(fd, "handle", 64).replace(/^@/, "");
-  const name = text(fd, "name", 80);
-  const categoryId = int(fd, "categoryId");
-  if (!handle || !name) backTo("/admin/radar/taxonomy", { error: "用户名和显示名都要填" });
-  if (!categoryId) backTo("/admin/radar/taxonomy", { error: "请选择所属分类" });
-  const [dup] = await db.select({ id: radarAuthors.id }).from(radarAuthors).where(eq(radarAuthors.handle, handle));
-  if (dup) backTo("/admin/radar/taxonomy", { error: `账号 @${handle} 已存在` });
-  await db.insert(radarAuthors).values({
-    handle,
-    name,
-    roleZh: text(fd, "roleZh", 120),
-    roleEn: text(fd, "roleEn", 120),
-    company: text(fd, "company", 80),
-    avatar: text(fd, "avatar", 300),
-    categoryId,
-    sort: int(fd, "sort"),
-  });
-  refresh();
-  redirect("/admin/radar/taxonomy?saved=1");
-}
-
-export async function updateRadarAuthorAction(fd: FormData) {
-  await requireAdmin();
-  const id = int(fd, "id");
-  if (!id) return;
-  const handle = text(fd, "handle", 64).replace(/^@/, "");
-  const [dup] = await db
-    .select({ id: radarAuthors.id })
-    .from(radarAuthors)
-    .where(and(eq(radarAuthors.handle, handle), ne(radarAuthors.id, id)));
-  if (dup) backTo("/admin/radar/taxonomy", { error: `账号 @${handle} 已被占用` });
-  await db
-    .update(radarAuthors)
-    .set({
-      handle,
-      name: text(fd, "name", 80),
-      roleZh: text(fd, "roleZh", 120),
-      roleEn: text(fd, "roleEn", 120),
-      company: text(fd, "company", 80),
-      avatar: text(fd, "avatar", 300),
-      categoryId: int(fd, "categoryId"),
-      sort: int(fd, "sort"),
-      enabled: bool(fd, "enabled"),
-    })
-    .where(eq(radarAuthors.id, id));
-  refresh();
-  redirect("/admin/radar/taxonomy?saved=1");
-}
-
-export async function deleteRadarAuthorAction(fd: FormData) {
-  await requireAdmin();
-  const id = int(fd, "id");
-  if (!id) return;
-  const [used] = await db
-    .select({ n: sql<number>`COUNT(*)`.mapWith(Number) })
-    .from(radarPosts)
-    .where(eq(radarPosts.authorId, id));
-  if ((used?.n ?? 0) > 0) backTo("/admin/radar/taxonomy", { error: "该账号下还有动态，先删除或改归属" });
-  await db.delete(radarAuthors).where(eq(radarAuthors.id, id));
-  refresh();
-  redirect("/admin/radar/taxonomy?saved=1");
+  return { ok: true };
 }
 
 /* ---------------------------- 一键同步 ---------------------------- */
@@ -321,6 +184,14 @@ export async function deleteRadarAuthorAction(fd: FormData) {
 /** 后台「获取最新数据」：直接拉上游并写库，完成后回到列表 */
 export async function syncRadarAction() {
   await requireAdmin();
+
+  // 与前台刷新共用 10 分钟冷却，避免重复请求上游
+  const last = await getLastSyncAt();
+  if (last && Date.now() - last.getTime() < SYNC_COOLDOWN_MS) {
+    const waitMin = Math.ceil((SYNC_COOLDOWN_MS - (Date.now() - last.getTime())) / 60_000);
+    backTo("/admin/radar", { skipped: "1", wait: String(waitMin) });
+  }
+
   const result = await syncRadar();
   refresh();
   if (!result.ok) backTo("/admin/radar", { error: result.message });

@@ -1,30 +1,9 @@
 import Link from "next/link";
 import QRCode from "qrcode";
-import {
-  ArrowRight,
-  Check,
-  BarChart3,
-  ChevronDown,
-  CircleUserRound,
-  Clock3,
-  Crown,
-  Link2,
-  Sparkles,
-  TrendingUp,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, Check, BarChart3, ChevronDown, CircleUserRound, Clock3, Crown, Link2, Sparkles, TrendingUp, Users, Wallet } from "lucide-react";
 import { AgentPromoCard } from "@/components/agent/promo-card";
-import { PromoEffectChart } from "@/components/agent/promo-effect-chart";
-import {
-  agentBalance,
-  agentChannelStats,
-  agentCommissionSummary,
-  agentHasClicks,
-  agentPendingWithdrawal,
-  agentPromoEffect,
-  getPromoSettings,
-} from "@/lib/affiliate";
+import { PromoEffectPanel } from "@/components/agent/promo-effect-panel";
+import { agentBalance, agentChannelStats, agentCommissionSummary, agentHasClicks, agentPendingWithdrawal, agentPromoEffect, getPromoSettings } from "@/lib/affiliate";
 import { absoluteUrl } from "@/lib/seo";
 import { requireAffiliate } from "@/lib/auth/affiliate-server";
 import { startOfShanghaiDay } from "@/lib/admin-data";
@@ -55,21 +34,28 @@ export default async function PromoteOverviewPage({ searchParams }: PageProps<"/
   const agent = await requireAffiliate();
   const sp = await searchParams;
   const days = (DAYS.includes(Number(sp.days) as (typeof DAYS)[number]) ? Number(sp.days) : 1) as 1 | 7 | 30 | 90;
-  const from = startOfShanghaiDay(-(days - 1));
 
-  const [summary, balance, pending, effect, channels, settings, hasVisit, site] = await Promise.all([
+  const [summary, balance, pending, effectList, channelList, settings, hasVisit, site] = await Promise.all([
     agentCommissionSummary(agent.id),
     agentBalance(agent.id),
     agentPendingWithdrawal(agent.id),
-    agentPromoEffect(agent.id, days),
-    agentChannelStats(agent.id, from),
+    // 一次把 4 个周期都取回来，前端切周期就是纯本地切换，不重新请求也不跳页
+    Promise.all(DAYS.map((d) => agentPromoEffect(agent.id, d))),
+    Promise.all(DAYS.map((d) => agentChannelStats(agent.id, startOfShanghaiDay(-(d - 1))))),
     getPromoSettings(),
     agentHasClicks(agent.id),
     getSiteConfig(),
   ]);
 
+  const effectsByDays = Object.fromEntries(DAYS.map((d, i) => [String(d), effectList[i]]));
+  const channelsByDays = Object.fromEntries(DAYS.map((d, i) => [String(d), channelList[i]]));
+
   const link = absoluteUrl(`/r/${agent.code}`);
-  const qrDataUrl = await QRCode.toDataURL(link, { width: 320, margin: 1, color: { dark: "#17151f", light: "#ffffff" } });
+  const qrDataUrl = await QRCode.toDataURL(link, {
+    width: 320,
+    margin: 1,
+    color: { dark: "#17151f", light: "#ffffff" },
+  });
   const hasContact = Boolean(agent.wechat || agent.wechatQr || agent.qq || agent.telegram);
   const hasCommission = balance.totalCents > 0 || balance.pendingCents > 0;
   const stepsDone = Number(hasContact) + Number(hasVisit) + Number(hasCommission);
@@ -82,39 +68,49 @@ export default async function PromoteOverviewPage({ searchParams }: PageProps<"/
         ? "代理账号当前不可提现"
         : "";
 
-  const totals = effect.reduce(
-    (acc, row) => ({
-      visitors: acc.visitors + row.visitors,
-      opens: acc.opens + row.opens,
-      orders: acc.orders + row.orders,
-      paid: acc.paid + row.paid,
-    }),
-    { visitors: 0, opens: 0, orders: 0, paid: 0 },
-  );
-  const conversion = totals.visitors > 0 ? `${((totals.paid / totals.visitors) * 100).toFixed(1)}%` : "—";
-  const metrics = [
-    { label: "访客", value: String(totals.visitors), note: "去重访客" },
-    { label: "链接打开", value: String(totals.opens), note: "推广链接访问" },
-    { label: "下单", value: String(totals.orders), note: "推广归因订单" },
-    { label: "付款", value: String(totals.paid), note: "已付款 / 已交付" },
-    { label: "付款转化率", value: conversion, note: "付款 / 访客" },
-  ];
-
   return (
     <div className="scroll-smooth space-y-5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Overview</div>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">推广概览</h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">欢迎回来，{agent.nickname || agent.email.split("@")[0]}。今天也一起把好价分享出去。</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            欢迎回来，{agent.nickname || agent.email.split("@")[0]}
+            。今天也一起把好价分享出去。
+          </p>
         </div>
-        <Link href={`/r/${agent.code}`} target="_blank" className="inline-flex h-9 w-fit items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 text-xs transition hover:border-black/20 dark:border-white/[0.1] dark:hover:border-white/25">
+        <Link
+          href={`/r/${agent.code}`}
+          target="_blank"
+          className="inline-flex h-9 w-fit items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 text-xs transition hover:border-black/20 dark:border-white/[0.1] dark:hover:border-white/25"
+        >
           <Link2 className="size-3.5" />
           查看我的店铺
         </Link>
       </div>
 
-      {!hasCommission && (
+      {hasCommission ? (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.05] px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/[0.07]">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <Check className="size-4" strokeWidth={3} />
+            </span>
+            <div className="min-w-0">
+              <div className="text-[13px] font-medium">
+                开张完成
+                <span className="ml-1.5 font-mono text-[11px] font-normal text-muted-foreground">3/3</span>
+              </div>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">三步都走完了，接下来把链接和海报多发出去就行。</p>
+            </div>
+          </div>
+          <Link
+            href="/promote/withdrawals"
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-emerald-500/25 bg-white px-3 text-[11px] font-medium text-emerald-700 transition hover:border-emerald-500/45 dark:bg-white/[0.06] dark:text-emerald-400"
+          >
+            查看佣金 <ArrowRight className="size-3" />
+          </Link>
+        </section>
+      ) : (
         <section className="rounded-[24px] border border-brand/15 bg-gradient-to-br from-brand/[0.09] via-white/60 to-brand-2/[0.06] p-5 dark:from-brand/[0.12] dark:via-white/[0.03] dark:to-brand-2/[0.07] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -122,19 +118,42 @@ export default async function PromoteOverviewPage({ searchParams }: PageProps<"/
                 <Sparkles className="size-4 text-brand" />
                 开张三步
               </div>
-              <p className="mt-1 text-[12px] text-muted-foreground">完成这三步，就可以开始拿到第一笔推广佣金。</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">做完这三步，客户就能找到你、用你的价下单。拿到第一笔佣金后这张卡会自己收起来。</p>
             </div>
-            <span className="rounded-full bg-white/70 px-2.5 py-1 font-mono text-[11px] text-muted-foreground dark:bg-white/[0.08]">
-              {stepsDone}/3
-            </span>
+            <span className="rounded-full bg-white/70 px-2.5 py-1 font-mono text-[11px] text-muted-foreground dark:bg-white/[0.08]">已完成 {stepsDone}/3</span>
           </div>
           <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
             {[
-              { title: "设置客服联系方式", desc: "在「联系方式」填写微信 / QQ / Telegram，或上传二维码；保存后会自动打勾", done: hasContact, pending: "", href: "/promote/contact", icon: CircleUserRound },
-              { title: "发出推广海报或链接", desc: "发到朋友圈、群里或小红书。有人从你的链接进来，这一步就完成了", done: hasVisit, pending: "（未完成）", href: "#promo-code", icon: Link2 },
-              { title: "拿到第一笔佣金", desc: "客户通过链接下单并完成付款", done: hasCommission, pending: "", href: "#effect", icon: Wallet },
+              {
+                title: "设置客服联系方式",
+                desc: "填上微信、QQ 或 Telegram，买家能直接找你。",
+                done: hasContact,
+                href: "/promote/contact",
+                icon: CircleUserRound,
+              },
+              {
+                title: "发出推广海报或链接",
+                desc: "发到朋友圈、群里或小红书。有人从你的链接进来，这一步就完成了。",
+                done: hasVisit,
+                href: "#promo-code",
+                icon: Link2,
+              },
+              {
+                title: "拿到第一笔佣金",
+                desc: "客户下单、开通完成后，佣金马上出现在这里，随时申请提现。",
+                done: hasCommission,
+                href: "#effect",
+                icon: Wallet,
+              },
             ].map((step, i) => (
-              <Link key={step.title} href={step.href} className={cn("group rounded-2xl border p-3.5 transition", step.done ? "border-emerald-500/15 bg-emerald-500/[0.045]" : "border-black/[0.06] bg-white/60 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03]")}>
+              <Link
+                key={step.title}
+                href={step.href}
+                className={cn(
+                  "group rounded-2xl border p-3.5 transition",
+                  step.done ? "border-emerald-500/15 bg-emerald-500/[0.045]" : "border-black/[0.06] bg-white/60 hover:border-black/15 dark:border-white/[0.08] dark:bg-white/[0.03]",
+                )}
+              >
                 <div className="flex items-center justify-between">
                   <span
                     aria-label={step.done ? "已完成" : `第 ${i + 1} 步`}
@@ -149,7 +168,7 @@ export default async function PromoteOverviewPage({ searchParams }: PageProps<"/
                 </div>
                 <div className={cn("mt-3 text-[13px] font-medium", step.done && "line-through decoration-emerald-500/60 decoration-1")}>
                   {step.title}
-                  {!step.done && step.pending && <span className="ml-0.5 font-normal text-muted-foreground">{step.pending}</span>}
+                  <span className={cn("ml-1 text-[11px] font-normal", step.done ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>（{step.done ? "已完成" : "未完成"}）</span>
                 </div>
                 <div className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{step.desc}</div>
               </Link>
@@ -181,9 +200,7 @@ export default async function PromoteOverviewPage({ searchParams }: PageProps<"/
                 申请提现 <ArrowRight className="size-3.5" />
               </Link>
             ) : (
-              <span className="inline-flex h-9 items-center rounded-xl border border-black/[0.08] px-4 text-xs text-muted-foreground dark:border-white/[0.1]">
-                暂不可申请
-              </span>
+              <span className="inline-flex h-9 items-center rounded-xl border border-black/[0.08] px-4 text-xs text-muted-foreground dark:border-white/[0.1]">暂不可申请</span>
             )}
             <span className="text-[11px] text-muted-foreground">{withdrawReason || "提交后金额会锁定，处理完成后才能再次申请。"}</span>
           </div>
@@ -210,127 +227,10 @@ export default async function PromoteOverviewPage({ searchParams }: PageProps<"/
       </section>
 
       <div id="promo-code" className="scroll-mt-28 sm:scroll-mt-32">
-        <AgentPromoCard
-          code={agent.code}
-          link={link}
-          qrDataUrl={qrDataUrl}
-          commissionRate={settings.commissionRate}
-          brandName={site.name}
-          brandSlogan={site.slogan}
-          logoUrl={site.logoUrl}
-        />
+        <AgentPromoCard code={agent.code} link={link} qrDataUrl={qrDataUrl} commissionRate={settings.commissionRate} brandName={site.name} brandSlogan={site.slogan} logoUrl={site.logoUrl} />
       </div>
 
-      <section id="effect" className="scroll-mt-28 rounded-[24px] sm:scroll-mt-32 border border-black/[0.06] bg-white p-5 dark:border-white/[0.08] dark:bg-white/[0.04] sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold">推广效果</h2>
-            <p className="mt-1 text-[12px] text-muted-foreground">访客、链接打开、下单和付款来自同一套归因数据。</p>
-          </div>
-          <div className="flex gap-1 rounded-full bg-black/[0.04] p-1 dark:bg-white/[0.06]">
-            {[
-              { value: 1, label: "今天" },
-              { value: 7, label: "7 天" },
-              { value: 30, label: "30 天" },
-              { value: 90, label: "90 天" },
-            ].map((x) => (
-              <Link key={x.value} href={`/promote?days=${x.value}#effect`} className={cn("rounded-full px-3 py-1.5 text-[11px] transition", days === x.value ? "bg-white text-foreground shadow-sm dark:bg-white/[0.12]" : "text-muted-foreground hover:text-foreground")}>
-                {x.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          {metrics.map((m) => (
-            <div key={m.label} className="rounded-xl border border-black/[0.05] bg-black/[0.018] px-3.5 py-3 dark:border-white/[0.06] dark:bg-white/[0.02]">
-              <div className="text-[11px] text-muted-foreground">{m.label}</div>
-              <div className="mt-1 font-mono text-xl font-semibold">{m.value}</div>
-              <div className="mt-0.5 text-[10px] text-muted-foreground">{m.note}</div>
-            </div>
-          ))}
-        </div>
-
-        {days === 1 ? (
-          <div className="relative mt-5 flex animate-in flex-col items-center justify-center overflow-hidden rounded-2xl border border-brand/15 bg-gradient-to-br from-brand/[0.07] via-white/40 to-brand-2/[0.06] px-5 py-10 text-center duration-300 fade-in-0 dark:from-brand/[0.1] dark:via-white/[0.02] dark:to-brand-2/[0.07]">
-            <span className="absolute -right-8 -top-10 size-28 rounded-full bg-brand/[0.08] blur-2xl" />
-            <span className="absolute -bottom-12 -left-8 size-28 rounded-full bg-brand-2/[0.08] blur-2xl" />
-            <span className="grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-sm dark:bg-white/[0.08]">
-              <BarChart3 className="size-5" />
-            </span>
-            <span className="mt-3 rounded-full border border-brand/15 bg-white/70 px-2.5 py-0.5 text-[9px] font-medium text-brand dark:bg-white/[0.06]">今日实时快照</span>
-            <p className="mt-2 text-[13px] font-medium">今天只看当日汇总</p>
-            <p className="mt-1 max-w-sm text-[11px] leading-relaxed text-muted-foreground">
-              切换到 7 天、30 天或 90 天，查看四项指标趋势图和每日明细。
-            </p>
-            <div className="mt-4 flex gap-1.5">
-              {[7, 30, 90].map((d) => (
-                <Link key={d} href={`/promote?days=${d}#effect`} className="rounded-full border border-black/[0.08] bg-white px-3 py-1.5 text-[11px] text-muted-foreground transition hover:border-brand/30 hover:text-brand dark:border-white/[0.1] dark:bg-white/[0.04]">
-                  {d} 天
-                </Link>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="animate-in fade-in-0 slide-in-from-bottom-1 duration-300">
-        <PromoEffectChart effect={effect} />
-
-        <div className="mt-5 max-h-64 overflow-auto rounded-xl border border-black/[0.05] dark:border-white/[0.06]">
-          <table className="w-full min-w-[520px] text-left text-[11px]">
-            <thead className="sticky top-0 bg-[#faf9fc] text-muted-foreground dark:bg-[#15131b]">
-              <tr><th className="px-3 py-2 font-medium">日期</th><th className="px-3 py-2 font-medium">访客</th><th className="px-3 py-2 font-medium">链接打开</th><th className="px-3 py-2 font-medium">下单</th><th className="px-3 py-2 font-medium">付款</th></tr>
-            </thead>
-            <tbody>
-              {[...effect].reverse().map((r) => (
-                <tr key={r.day} className="border-t border-black/[0.04] dark:border-white/[0.05]">
-                  <td className="px-3 py-2 font-mono text-muted-foreground">{r.day.slice(5)}</td><td className="px-3 py-2">{r.visitors}</td><td className="px-3 py-2">{r.opens}</td><td className="px-3 py-2">{r.orders}</td><td className="px-3 py-2">{r.paid}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-          </div>
-        )}
-
-        <div className="mt-4 overflow-hidden rounded-xl border border-black/[0.05] dark:border-white/[0.06]">
-          <div className="flex items-center justify-between border-b border-black/[0.04] px-3 py-2 dark:border-white/[0.05]">
-            <div className="text-[11px] font-medium text-muted-foreground">渠道 / 价位码分码</div>
-            <span className="text-[9px] text-muted-foreground">代理本人访问不计入</span>
-          </div>
-          <div className="hidden grid-cols-[1.8fr_1fr_1fr_1.1fr_1.1fr_1.1fr] gap-x-3 border-b border-black/[0.04] px-3 py-1.5 text-[9px] text-muted-foreground dark:border-white/[0.05] sm:grid">
-            <span>渠道 / 价位码</span><span className="text-left">访客</span><span className="text-left">打开</span><span className="text-left">订单 / 有效</span><span className="text-right">下单金额</span><span className="text-right">有效成交额</span>
-          </div>
-          {channels.map((c) => (
-            <div key={c.key} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-black/[0.04] px-3 py-2.5 last:border-0 dark:border-white/[0.05] sm:grid-cols-[1.8fr_1fr_1fr_1.1fr_1.1fr_1.1fr] sm:items-center">
-              <div className="min-w-0">
-                <div className="truncate text-[11px] font-medium">{c.label}</div>
-                <div className="mt-0.5 font-mono text-[9px] text-muted-foreground">{c.code || "—"}</div>
-              </div>
-              <div className="flex items-center gap-2 text-[10px] text-muted-foreground sm:contents">
-                <span className="sm:text-left"><span className="sm:hidden">访客 </span>{c.visitors}</span>
-                <span className="sm:text-left"><span className="sm:hidden">打开 </span>{c.opens}</span>
-                <span className="sm:text-left"><span className="sm:hidden">订单 / 有效 </span>{c.orders} / {c.paid}</span>
-              </div>
-              <div className="col-span-2 flex items-center justify-between font-mono text-[10px] text-muted-foreground sm:col-span-1 sm:block sm:text-right sm:text-[11px]">
-                <span className="sm:hidden">下单金额</span>
-                <span>¥{formatPrice(c.orderAmount)}</span>
-              </div>
-              <div className="col-span-2 flex items-center justify-between font-mono text-[10px] sm:col-span-1 sm:block sm:text-right sm:text-[11px]">
-                <span className="text-muted-foreground sm:hidden">有效成交额</span>
-                <span>¥{formatPrice(c.revenue)}</span>
-              </div>
-            </div>
-          ))}
-          <div className="border-t border-black/[0.04] px-3 py-2 text-[10px] leading-relaxed text-muted-foreground dark:border-white/[0.05]">
-            <p>
-              {channels.every((c) => c.opens === 0 && c.orders === 0)
-                ? "当前周期还没有外部访客或推广订单；把主链接或价位码链接分享出去后，这里会按链接归因。"
-                : "数据按当前周期统计，价位码订单以客户下单时的价位码快照归因。"}
-            </p>
-            <p className="mt-1">下单金额含待支付 / 关闭 / 退款；有效成交额仅含已付款 / 已交付；自购订单不计入；与订单模块对比请选择相同周期。</p>
-          </div>
-        </div>
-      </section>
+      <PromoEffectPanel effects={effectsByDays} channels={channelsByDays} initialDays={days} />
     </div>
   );
 }

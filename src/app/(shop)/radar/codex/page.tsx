@@ -6,10 +6,11 @@ import { RadarHero } from "@/components/site/radar/radar-hero";
 import { CodexCountdown } from "@/components/site/radar/reset-clock";
 import { CodexStats } from "@/components/site/radar/codex-stats";
 import { ResetCalendar } from "@/components/site/radar/reset-calendar";
-import { RadarRefreshButton } from "@/components/site/radar/refresh-button";
+import { RadarSyncStatus } from "@/components/site/radar/sync-status";
 import { CodexTimeline } from "@/components/site/radar/codex-timeline";
 import { getCodexOverview, loadCodexResetsPage } from "@/lib/radar";
 import { getLastSyncAt } from "@/lib/radar-sync";
+import { ensureFreshRadar } from "@/lib/radar-auto-sync";
 import { formatDateTimeMinute } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { normalizeAgentRef } from "@/lib/agent-ref";
@@ -26,6 +27,9 @@ export default async function CodexResetPage({ searchParams }: PageProps<"/radar
   await connection();
   const sp = await searchParams;
   const refCode = normalizeAgentRef(typeof sp.ref === "string" ? sp.ref : "");
+
+  // 数据过期（超过 10 分钟）就先同步再渲染
+  await ensureFreshRadar();
 
   const [overview, lastSyncAt, firstPage] = await Promise.all([
     getCodexOverview(),
@@ -56,7 +60,7 @@ export default async function CodexResetPage({ searchParams }: PageProps<"/radar
     <RadarShell
       active="codex"
       refCode={refCode}
-      actions={<RadarRefreshButton lastSyncAt={lastSyncAt ? lastSyncAt.toISOString() : null} />}
+      actions={<RadarSyncStatus lastSyncAt={lastSyncAt ? lastSyncAt.toISOString() : null} />}
       hero={
         <RadarHero
           eyebrow={
@@ -66,7 +70,7 @@ export default async function CodexResetPage({ searchParams }: PageProps<"/radar
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand/70" />
                   <span className="relative inline-flex size-1.5 rounded-full bg-brand" />
                 </span>
-                每分钟更新
+                每 10 分钟更新
               </span>
             </>
           }

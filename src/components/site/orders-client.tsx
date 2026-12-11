@@ -145,7 +145,7 @@ export function OrdersClient({ title, desc, agent }: { title: string; desc: stri
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-10 pt-14 sm:px-6 sm:pt-20">
+    <div className="mx-auto max-w-6xl px-4 pb-10 pt-6 sm:px-6 sm:pt-8">
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -176,9 +176,10 @@ export function OrdersClient({ title, desc, agent }: { title: string; desc: stri
           transition={{ duration: 0.5, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
           className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/20 bg-brand/[0.045] px-4 py-3"
         >
-          <div className="flex items-start gap-2.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
-              <Sparkles className="size-4" />
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            {/* -mt-3px：让 24px 图标块的视觉中心落在 18px 行高的首行中线上，单行时齐平、多行时贴首行 */}
+            <span className="-mt-[3px] grid size-6 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
+              <Sparkles className="size-3.5" />
             </span>
             <p className="text-xs leading-relaxed text-muted-foreground">
               已登录代理账号{agent.nickname ? `（${agent.nickname}）` : ""}。代理登录状态下，新订单不会记录到本机；这里仅显示登录前保存在本机的订单。自购和客户订单请在推广中心查看。
@@ -186,7 +187,7 @@ export function OrdersClient({ title, desc, agent }: { title: string; desc: stri
           </div>
           <Link
             href="/promote/orders"
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-[11px] font-medium text-background transition hover:opacity-90 active:scale-[0.98]"
+            className="inline-flex h-8 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-foreground px-3.5 text-[11px] font-medium text-background transition hover:opacity-90 active:scale-[0.98] sm:w-auto"
           >
             去推广中心
             <ArrowRight className="size-3" />

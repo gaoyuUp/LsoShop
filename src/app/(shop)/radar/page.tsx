@@ -4,11 +4,12 @@ import { connection } from "next/server";
 import { RadarShell } from "@/components/site/radar/radar-shell";
 import { RadarHero, VendorOrbit } from "@/components/site/radar/radar-hero";
 import { RadarFeed } from "@/components/site/radar/radar-feed";
-import { RadarRefreshButton } from "@/components/site/radar/refresh-button";
+import { RadarSyncStatus } from "@/components/site/radar/sync-status";
 import { VendorLogo, VENDOR_LOGO_SLUGS } from "@/components/site/radar/vendor-logos";
 import { CountUp } from "@/components/site/count-up";
 import { getRadarCategories, listRadarPosts } from "@/lib/radar";
 import { getLastSyncAt } from "@/lib/radar-sync";
+import { ensureFreshRadar } from "@/lib/radar-auto-sync";
 import { cn } from "@/lib/utils";
 import { normalizeAgentRef, withAgentRef } from "@/lib/agent-ref";
 
@@ -26,6 +27,9 @@ export default async function RadarNewsPage({ searchParams }: PageProps<"/radar"
   const vendor = typeof sp.v === "string" ? sp.v : "";
   const refCode = normalizeAgentRef(typeof sp.ref === "string" ? sp.ref : "");
 
+  // 数据过期（超过 10 分钟）就先同步再渲染，保证打开页面看到的是最新内容
+  await ensureFreshRadar();
+
   const [categories, list, lastSyncAt] = await Promise.all([
     getRadarCategories(),
     listRadarPosts({ categorySlug: vendor, page: 1, pageSize: PAGE_SIZE }),
@@ -37,7 +41,7 @@ export default async function RadarNewsPage({ searchParams }: PageProps<"/radar"
     <RadarShell
       active="news"
       refCode={refCode}
-      actions={<RadarRefreshButton lastSyncAt={lastSyncAt ? lastSyncAt.toISOString() : null} />}
+      actions={<RadarSyncStatus lastSyncAt={lastSyncAt ? lastSyncAt.toISOString() : null} />}
       hero={
         <RadarHero
           eyebrow={
@@ -46,7 +50,7 @@ export default async function RadarNewsPage({ searchParams }: PageProps<"/radar"
               <span aria-hidden className="text-foreground/15">
                 /
               </span>
-              <span className="font-mono uppercase">每分钟同步</span>
+              <span className="font-mono uppercase">每 10 分钟同步</span>
             </>
           }
           accent="AI"

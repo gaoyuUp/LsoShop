@@ -98,8 +98,7 @@
   --glass-strong: oklch(1 0 0 / 0.82);
   --glass-border: oklch(0.2 0.01 286 / 0.08);
   --glass-highlight: oklch(1 0 0 / 0.9);
-  --shadow-card: 0 1px 1px oklch(0.2 0.02 286 / 0.04), 0 8px 24px -8px oklch(0.3 0.05 286 / 0.12),
-    0 32px 64px -24px oklch(0.3 0.06 286 / 0.16);
+  --shadow-card: 0 1px 1px oklch(0.2 0.02 286 / 0.04), 0 8px 24px -8px oklch(0.3 0.05 286 / 0.12), 0 32px 64px -24px oklch(0.3 0.06 286 / 0.16);
   /* 商品舞台统一使用中性色，不再跟随商品主题 */
   --t1: oklch(0.58 0.018 250);
   --t2: oklch(0.72 0.022 80);
@@ -198,10 +197,7 @@
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(90% 58% at 50% -12%, var(--site-wash-1), transparent 62%),
-    radial-gradient(72% 58% at 100% 100%, var(--site-wash-2), transparent 66%),
-    var(--site-bg);
+  background: radial-gradient(90% 58% at 50% -12%, var(--site-wash-1), transparent 62%), radial-gradient(72% 58% at 100% 100%, var(--site-wash-2), transparent 66%), var(--site-bg);
 }
 .site-bg .grain {
   position: absolute;
@@ -216,21 +212,23 @@
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-card);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-card);
 }
 .glass-strong {
   background: var(--glass-strong);
   backdrop-filter: blur(28px) saturate(170%);
   -webkit-backdrop-filter: blur(28px) saturate(170%);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--shadow-card);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--shadow-card);
 }
 
 /* 首页商品卡：更明显的玻璃边缘 */
 .glass-card {
-  background:
-    linear-gradient(135deg, rgb(255 255 255 / 0.35), transparent 42%),
-    var(--glass-strong);
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.35), transparent 42%), var(--glass-strong);
   backdrop-filter: blur(30px) saturate(185%);
   -webkit-backdrop-filter: blur(30px) saturate(185%);
   border: 1px solid color-mix(in oklch, var(--foreground) 16%, transparent);
@@ -241,9 +239,7 @@
     var(--shadow-card);
 }
 .dark .glass-card {
-  background:
-    linear-gradient(135deg, rgb(255 255 255 / 0.08), transparent 42%),
-    var(--glass-strong);
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.08), transparent 42%), var(--glass-strong);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14),
     inset 0 0 0 1px rgb(255 255 255 / 0.05),
@@ -253,18 +249,42 @@
 
 /* 商品图悬浮 */
 @keyframes float-y {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
-  50% { transform: translate3d(0, -10px, 0) rotate(1deg); }
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(1deg);
+  }
 }
-.float-y { animation: float-y 6s ease-in-out infinite; }
+.float-y {
+  animation: float-y 6s ease-in-out infinite;
+}
 @keyframes halo-breathe {
-  0%, 100% { transform: scale(0.92); opacity: 0.7; }
-  50% { transform: scale(1.06); opacity: 1; }
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
 }
-.halo-breathe { animation: halo-breathe 5s ease-in-out infinite; }
-@keyframes orbit { to { transform: rotate(360deg); } }
-.orbit { animation: orbit 24s linear infinite; }
-.orbit-rev { animation: orbit 36s linear infinite reverse; }
+.halo-breathe {
+  animation: halo-breathe 5s ease-in-out infinite;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.orbit {
+  animation: orbit 24s linear infinite;
+}
+.orbit-rev {
+  animation: orbit 36s linear infinite reverse;
+}
 
 /* 文字流光 */
 .text-shimmer {
@@ -276,11 +296,18 @@
   animation: shimmer 7s ease-in-out infinite;
 }
 @keyframes shimmer {
-  0% { background-position: 100% 0; }
-  60%, 100% { background-position: 0% 0; }
+  0% {
+    background-position: 100% 0;
+  }
+  60%,
+  100% {
+    background-position: 0% 0;
+  }
 }
 
-.brand-gradient { background-image: linear-gradient(120deg, var(--brand), var(--brand-2)); }
+.brand-gradient {
+  background-image: linear-gradient(120deg, var(--brand), var(--brand-2));
+}
 
 /* Logo 描边动画 */
 .logo-draw path.stroke {
@@ -294,8 +321,16 @@
   transform: scale(0);
   animation: logo-dot 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1.5s forwards;
 }
-@keyframes logo-draw { to { stroke-dashoffset: 0; } }
-@keyframes logo-dot { to { transform: scale(1); } }
+@keyframes logo-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes logo-dot {
+  to {
+    transform: scale(1);
+  }
+}
 
 /* 后台旧开关：圆形扩散；只作用于 theme-circle，避免干扰前台液体转场 */
 html.theme-circle::view-transition-old(root),
@@ -307,8 +342,12 @@ html.theme-circle::view-transition-new(root) {
   animation: theme-circle-reveal 0.65s cubic-bezier(0.7, 0, 0.3, 1);
 }
 @keyframes theme-circle-reveal {
-  from { clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 0%)); }
-  to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0%)); }
+  from {
+    clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 0%));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0%));
+  }
 }
 
 /* 前台主题：液体墨迹展开；裁剪动画由 pixel-theme-toggle.tsx 注入 */
@@ -320,21 +359,28 @@ html.theme-blob::view-transition-group(root) {
 }
 
 /* 细滚动条 */
-.thin-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in oklch, var(--foreground) 18%, transparent) transparent; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--foreground) 18%, transparent) transparent;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 /* ============ 后台：更大的阅读字号 ============ */
 .admin-scope {
-  --text-xs: 0.8125rem;              /* 13px */
+  --text-xs: 0.8125rem; /* 13px */
   --text-xs--line-height: 1.375rem;
-  --text-sm: 0.9375rem;              /* 15px */
+  --text-sm: 0.9375rem; /* 15px */
   --text-sm--line-height: 1.5rem;
 }
-
 
 /* ============ 后台路由切换 ============ */
 @keyframes admin-page-in {
@@ -375,7 +421,6 @@ html.theme-blob::view-transition-group(root) {
   animation: admin-route-beam 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-
 /* ============ 前台：像素日夜开关（裁切进导航栏） ============ */
 .pixel-theme-crop {
   position: relative;
@@ -415,7 +460,6 @@ html.theme-blob::view-transition-group(root) {
   }
 }
 
-
 /* 客户价滑杆：填充色随价位码变化，滑块更大更跟手 */
 .pricing-range {
   -webkit-appearance: none;
@@ -431,7 +475,9 @@ html.theme-blob::view-transition-group(root) {
   background: #fff;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
   cursor: grab;
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
 }
 .pricing-range:hover::-webkit-slider-thumb {
   transform: scale(1.08);
@@ -459,7 +505,6 @@ html.theme-blob::view-transition-group(root) {
   cursor: not-allowed;
   opacity: 0.5;
 }
-
 
 /* 推广中心切换模块时的内容入场 */
 @keyframes promote-page-in {
@@ -527,6 +572,96 @@ html.theme-blob::view-transition-group(root) {
 }
 @media (prefers-reduced-motion: reduce) {
   .radar-week {
+    animation: none;
+  }
+}
+
+/* AI 雷达 · Codex 进度环：首屏描边生长，超期后外圈虚线缓慢旋转 + 呼吸光晕 */
+@keyframes codex-ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-circumference, 0);
+  }
+  to {
+    stroke-dashoffset: var(--ring-offset, 0);
+  }
+}
+.codex-ring-draw {
+  animation: codex-ring-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes codex-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.codex-ring-spin {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: codex-ring-spin 26s linear infinite;
+}
+@keyframes codex-ring-halo {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+}
+.codex-ring-halo {
+  animation: codex-ring-halo 4.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .codex-ring-draw,
+  .codex-ring-spin,
+  .codex-ring-halo {
+    animation: none;
+  }
+}
+
+/* 推广中心 · 趋势图：整块从左往右扫入（遮罩里的柔边白块滑进来） */
+@keyframes chart-reveal {
+  from {
+    transform: translateX(var(--reveal-from, -100%));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.chart-reveal {
+  animation: chart-reveal 1.15s cubic-bezier(0.33, 0.8, 0.4, 1) both;
+}
+@keyframes chart-dot-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.chart-dot {
+  animation: chart-dot-in 340ms ease-out backwards;
+}
+/* 表格行逐条浮入 */
+@keyframes promo-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.promo-row {
+  animation: promo-row-in 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 16ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-reveal,
+  .chart-dot,
+  .promo-row {
     animation: none;
   }
 }

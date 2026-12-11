@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, ArrowUpRight, Trash2 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
-import { RadarAdminNav } from "@/components/admin/radar-admin-nav";
 import { RadarPostForm } from "@/components/admin/radar-post-form";
 import { deleteRadarPostAction, updateRadarPostAction } from "@/lib/actions/radar";
 import { getRadarPost, getRadarTaxonomy } from "@/lib/radar";
@@ -56,7 +55,6 @@ export default async function EditRadarPostPage({ params, searchParams }: PagePr
               删除
             </ConfirmSubmit>
           </form>
-          <RadarAdminNav active="posts" />
         </div>
       </div>
 
