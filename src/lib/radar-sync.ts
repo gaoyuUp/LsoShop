@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { access, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { env } from "@/lib/env";
 
@@ -54,16 +54,10 @@ type UpstreamScheduledReset = {
 };
 
 const CODEX_SCHEDULED_KEY = "radar.codexScheduled";
-
-export type SyncResult = {
-  ok: boolean;
-  message: string;
-  postsAdded: number;
-  postsUpdated: number;
-  authorsAdded: number;
-  resetsAdded: number;
-  syncedAt: Date;
-};
+const CODEX_STATS_KEY = "radar.codexStats";
+/** Codex 重置有自己独立的同步时间戳，动态同步失败不会连累它 */
+const CODEX_SYNC_AT_KEY = "radar.codexSyncAt";
+const POSTS_SYNC_AT_KEY = "radar.lastSyncAt";
 
 const VENDOR_FALLBACK: Record<string, { name: string; color: string }> = {
   openai: { name: "OpenAI", color: "#10a37f" },
@@ -173,16 +167,175 @@ async function ensureAuthor(post: UpstreamPost, categoryId: number, sortHint: nu
   return row.id;
 }
 
-/** 拉取一次最新数据并写入数据库（后台按钮 / 前台刷新共用） */
-export async function syncRadar({ maxPages = 15 }: { maxPages?: number } = {}): Promise<SyncResult> {
-  const syncedAt = new Date();
+/* ---------------------------- settings 小工具 ---------------------------- */
+
+async function readSetting(key: string): Promise<string | null> {
+  const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).limit(1);
+  return row?.value ?? null;
+}
+
+async function writeSetting(key: string, value: string) {
+  await db.insert(settings).values({ key, value }).onDuplicateKeyUpdate({ set: { value } });
+}
+
+function parseDate(value: string | null): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/* ---------------------------- Codex 重置同步 ---------------------------- */
+
+export type CodexSyncResult = {
+  ok: boolean;
+  message: string;
+  resetsAdded: number;
+  resetsUpdated: number;
+  /** 上游 stats 里的最新重置时间（自检用） */
+  officialLastResetAt: Date | null;
+  /** 上游本次返回的重置条数 */
+  upstreamTotal: number;
+};
+
+/**
+ * 同步 Codex 重置（单次 GET，几秒内完成）。
+ *
+ * 单独拆出来是因为动态那边要翻十几页、还要逐张下载图片，动辄几十秒甚至超时。
+ * 以前两块塞在同一个 try 里，动态一抛错 Codex 就完全没跑 —— 表现就是
+ * 「来源站都重置了，我们这边还挂着上一轮」，每次都得手动补。
+ */
+export async function syncCodexResets(): Promise<CodexSyncResult> {
+  let resetsAdded = 0;
+  let resetsUpdated = 0;
+  try {
+    const payload = await fetchJson<{
+      data: {
+        fetched_at?: string;
+        resets?: UpstreamReset[];
+        scheduled_reset?: UpstreamScheduledReset | null;
+        stats?: { avg_interval_days?: number; total?: number; last_reset_at?: string };
+      };
+    }>(`${API}/codex`);
+
+    const upstreamResets = payload.data.resets ?? [];
+    const stats = payload.data.stats;
+
+    // 1. 重置记录：上游是全量返回，逐条 upsert（文字 / 类型可能被补全）
+    for (const reset of upstreamResets) {
+      if (!reset?.id || !reset.announced_at) continue;
+      const announcedAt = new Date(reset.announced_at);
+      if (Number.isNaN(announcedAt.getTime())) continue;
+
+      const values = {
+        externalId: reset.id,
+        type: reset.type || "regular",
+        text: reset.text ?? "",
+        url: reset.url ?? "",
+        announcedAt,
+      };
+      const [dup] = await db.select({ id: codexResets.id }).from(codexResets).where(eq(codexResets.externalId, reset.id)).limit(1);
+      if (dup) {
+        await db.update(codexResets).set(values).where(eq(codexResets.id, dup.id));
+        resetsUpdated++;
+      } else {
+        await db.insert(codexResets).values(values);
+        resetsAdded++;
+      }
+    }
+
+    // 2. 预告重置的存 / 清
+    //
+    // 上游 scheduled_reset 只是一条「公告」：真正生效后 resets 里出现的是**另一条 id**。
+    // 所以不能拿「预告 id 有没有入库」当判断依据（旧逻辑那个分支永远走不到，
+    // 结果预告一直挂着不消失）。改成看时间线：
+    //   · 上游不再给预告           → 清
+    //   · 官方 last_reset_at 已到预告时间之后 → 重置已生效 → 清
+    //   · 预告 id 意外出现在 resets 里        → 清
+    const scheduled = payload.data.scheduled_reset;
+    const scheduledFor = scheduled?.scheduled_for ? new Date(scheduled.scheduled_for) : null;
+    const announcedAt = scheduled?.announced_at ? new Date(scheduled.announced_at) : null;
+    const officialLastResetAt = stats?.last_reset_at ? new Date(stats.last_reset_at) : null;
+
+    const hasForecast = Boolean(scheduled?.id) && scheduledFor !== null && !Number.isNaN(scheduledFor.getTime()) && announcedAt !== null && !Number.isNaN(announcedAt.getTime());
+
+    const landed = hasForecast && officialLastResetAt !== null && !Number.isNaN(officialLastResetAt.getTime()) && officialLastResetAt.getTime() >= scheduledFor!.getTime() - 60_000;
+    const inResets = Boolean(scheduled?.id) && upstreamResets.some((r) => r.id === scheduled!.id);
+
+    if (hasForecast && !landed && !inResets) {
+      await writeSetting(
+        CODEX_SCHEDULED_KEY,
+        JSON.stringify({
+          id: scheduled!.id,
+          type: scheduled!.type || "regular",
+          text: scheduled!.text ?? "",
+          url: scheduled!.url ?? "",
+          announcedAt: announcedAt!.toISOString(),
+          scheduledFor: scheduledFor!.toISOString(),
+        }),
+      );
+    } else {
+      await db.delete(settings).where(eq(settings.key, CODEX_SCHEDULED_KEY));
+    }
+
+    // 3. 官方统计原样存下来（平均间隔等数字不再本地推算，避免和来源站对不上）
+    if (stats && typeof stats.avg_interval_days === "number") {
+      await writeSetting(
+        CODEX_STATS_KEY,
+        JSON.stringify({
+          avgIntervalDays: stats.avg_interval_days,
+          total: Number(stats.total) || 0,
+          lastResetAt: stats.last_reset_at ?? "",
+          fetchedAt: payload.data.fetched_at ?? new Date().toISOString(),
+        }),
+      );
+    }
+
+    await writeSetting(CODEX_SYNC_AT_KEY, new Date().toISOString());
+
+    // 4. 自检：上游条数和本地条数对不上就记一笔，方便排查「又没拉到」
+    const [countRow] = await db.select({ total: sql<number>`COUNT(*)`.mapWith(Number) }).from(codexResets);
+    const localTotal = countRow?.total ?? 0;
+    if (upstreamResets.length !== localTotal) {
+      console.warn(`[radar] Codex 重置条数不一致：上游 ${upstreamResets.length} / 本地 ${localTotal}`);
+    }
+
+    return {
+      ok: true,
+      message: resetsAdded > 0 ? `新增 ${resetsAdded} 条重置记录` : "重置记录已是最新",
+      resetsAdded,
+      resetsUpdated,
+      officialLastResetAt,
+      upstreamTotal: upstreamResets.length,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: error instanceof Error ? `Codex 同步失败：${error.message}` : "Codex 同步失败",
+      resetsAdded,
+      resetsUpdated,
+      officialLastResetAt: null,
+      upstreamTotal: 0,
+    };
+  }
+}
+
+/* ---------------------------- 动态同步 ---------------------------- */
+
+export type PostsSyncResult = {
+  ok: boolean;
+  message: string;
+  postsAdded: number;
+  postsUpdated: number;
+  authorsAdded: number;
+};
+
+/** 同步 AI 动态：cursor 翻页 + 图片落本地 */
+export async function syncRadarPosts({ maxPages = 15 }: { maxPages?: number } = {}): Promise<PostsSyncResult> {
   let postsAdded = 0;
   let postsUpdated = 0;
   let authorsAdded = 0;
-  let resetsAdded = 0;
 
   try {
-    // 1. 动态：cursor 翻页
     const categoryIds = new Map<string, number>();
     const authorSort = new Map<string, number>();
     let cursor: string | null = null;
@@ -208,18 +361,15 @@ export async function syncRadar({ maxPages = 15 }: { maxPages?: number } = {}): 
           authorsAdded++;
         }
 
-        // 一条动态可能带多张图（最多 4 张），全部落到本地
-        const mediaItems: { url: string; kind: string; width: number; height: number }[] = [];
-        for (const asset of item.media ?? []) {
-          const local = await saveRemoteImage(asset.url, urlHash(asset.url), "radar/media");
-          if (!local) continue;
-          mediaItems.push({
-            url: local,
-            kind: asset.kind ?? "photo",
-            width: asset.width ?? 0,
-            height: asset.height ?? 0,
-          });
-        }
+        // 一条动态可能带多张图（最多 4 张）。并行下载，避免串行等图把整轮同步拖长
+        const downloaded = await Promise.all(
+          (item.media ?? []).map(async (asset) => {
+            const local = await saveRemoteImage(asset.url, urlHash(asset.url), "radar/media");
+            if (!local) return null;
+            return { url: local, kind: asset.kind ?? "photo", width: asset.width ?? 0, height: asset.height ?? 0 };
+          }),
+        );
+        const mediaItems = downloaded.filter((x): x is { url: string; kind: string; width: number; height: number } => x !== null);
         const media = mediaItems[0];
 
         const values = {
@@ -256,108 +406,82 @@ export async function syncRadar({ maxPages = 15 }: { maxPages?: number } = {}): 
       page++;
     } while (cursor && page < maxPages);
 
-    // 2. Codex 重置
-    const codex = await fetchJson<{
-      data: {
-        fetched_at?: string;
-        resets: UpstreamReset[];
-        scheduled_reset?: UpstreamScheduledReset | null;
-        stats?: { avg_interval_days?: number; total?: number; last_reset_at?: string };
-      };
-    }>(`${API}/codex`);
-    for (const reset of codex.data.resets ?? []) {
-      const [dup] = await db.select({ id: codexResets.id }).from(codexResets).where(eq(codexResets.externalId, reset.id)).limit(1);
-      const values = {
-        externalId: reset.id,
-        type: reset.type,
-        text: reset.text ?? "",
-        url: reset.url ?? "",
-        announcedAt: new Date(reset.announced_at),
-      };
-      if (dup) {
-        await db.update(codexResets).set(values).where(eq(codexResets.id, dup.id));
-      } else {
-        await db.insert(codexResets).values(values);
-        resetsAdded++;
-      }
-    }
-
-    // 2.1 预告中的重置：上游会先给 scheduled_reset（公告已发、时间未到），
-    // 等真正生效后它会出现在 resets 里，那时再把预告清掉。
-    const scheduled = codex.data.scheduled_reset;
-    if (scheduled?.id && scheduled.scheduled_for && scheduled.announced_at) {
-      const [dup] = await db.select({ id: codexResets.id }).from(codexResets).where(eq(codexResets.externalId, scheduled.id)).limit(1);
-      if (dup) {
-        await db.delete(settings).where(eq(settings.key, CODEX_SCHEDULED_KEY));
-      } else {
-        const snapshot = JSON.stringify({
-          id: scheduled.id,
-          type: scheduled.type || "regular",
-          text: scheduled.text ?? "",
-          url: scheduled.url ?? "",
-          announcedAt: scheduled.announced_at,
-          scheduledFor: scheduled.scheduled_for,
-        });
-        await db
-          .insert(settings)
-          .values({ key: CODEX_SCHEDULED_KEY, value: snapshot })
-          .onDuplicateKeyUpdate({ set: { value: snapshot } });
-      }
-    } else {
-      await db.delete(settings).where(eq(settings.key, CODEX_SCHEDULED_KEY));
-    }
-
-    // 2.2 官方统计原样存下来（平均间隔等数字不再本地推算，避免和来源站对不上）
-    const stats = codex.data.stats;
-    if (stats && typeof stats.avg_interval_days === "number") {
-      const snapshot = JSON.stringify({
-        avgIntervalDays: stats.avg_interval_days,
-        total: Number(stats.total) || 0,
-        lastResetAt: stats.last_reset_at ?? "",
-        fetchedAt: codex.data.fetched_at ?? syncedAt.toISOString(),
-      });
-      await db
-        .insert(settings)
-        .values({ key: "radar.codexStats", value: snapshot })
-        .onDuplicateKeyUpdate({ set: { value: snapshot } });
-    }
-
-    // 3. 记录同步时间
-    const iso = syncedAt.toISOString();
-    await db
-      .insert(settings)
-      .values({ key: "radar.lastSyncAt", value: iso })
-      .onDuplicateKeyUpdate({ set: { value: iso } });
+    await writeSetting(POSTS_SYNC_AT_KEY, new Date().toISOString());
 
     return {
       ok: true,
-      message: postsAdded + resetsAdded + authorsAdded === 0 ? "已是最新" : `新增 ${postsAdded} 条动态、${resetsAdded} 条重置记录`,
+      message: postsAdded > 0 ? `新增 ${postsAdded} 条动态` : "动态已是最新",
       postsAdded,
       postsUpdated,
       authorsAdded,
-      resetsAdded,
-      syncedAt,
     };
   } catch (error) {
     return {
       ok: false,
-      message: error instanceof Error ? `同步失败：${error.message}` : "同步失败",
+      message: error instanceof Error ? `动态同步失败：${error.message}` : "动态同步失败",
       postsAdded,
       postsUpdated,
       authorsAdded,
-      resetsAdded,
-      syncedAt,
     };
   }
+}
+
+/* ---------------------------- 组合 ---------------------------- */
+
+export type SyncResult = {
+  ok: boolean;
+  message: string;
+  postsAdded: number;
+  postsUpdated: number;
+  authorsAdded: number;
+  resetsAdded: number;
+  resetsUpdated: number;
+  /** 动态部分是否成功（Codex 独立，互不影响） */
+  postsOk: boolean;
+  /** Codex 重置部分是否成功 */
+  codexOk: boolean;
+  syncedAt: Date;
+};
+
+/**
+ * 完整同步（后台按钮 / 定时器 / 前台兜底共用）。
+ * Codex 先跑：一次 GET，先落库先安心；动态后跑，两块互不牵连。
+ */
+export async function syncRadar({ maxPages = 15 }: { maxPages?: number } = {}): Promise<SyncResult> {
+  const syncedAt = new Date();
+  const codex = await syncCodexResets();
+  const posts = await syncRadarPosts({ maxPages });
+
+  const added: string[] = [];
+  if (posts.postsAdded > 0) added.push(`${posts.postsAdded} 条动态`);
+  if (codex.resetsAdded > 0) added.push(`${codex.resetsAdded} 条重置记录`);
+
+  const problems = [codex.ok ? "" : codex.message, posts.ok ? "" : posts.message].filter(Boolean);
+  const message = problems.length > 0 ? problems.join("；") : added.length > 0 ? `新增 ${added.join("、")}` : "已是最新";
+
+  return {
+    ok: codex.ok && posts.ok,
+    message,
+    postsAdded: posts.postsAdded,
+    postsUpdated: posts.postsUpdated,
+    authorsAdded: posts.authorsAdded,
+    resetsAdded: codex.resetsAdded,
+    resetsUpdated: codex.resetsUpdated,
+    postsOk: posts.ok,
+    codexOk: codex.ok,
+    syncedAt,
+  };
 }
 
 /** 同步冷却：10 分钟内不重复请求上游，前台刷新按钮与后台同步接口共用 */
 export const SYNC_COOLDOWN_MS = 10 * 60_000;
 
-/** 上次同步时间（前台展示「x 分钟前更新」） */
+/** 上次动态同步时间（前台展示「x 分钟前更新」） */
 export async function getLastSyncAt(): Promise<Date | null> {
-  const [row] = await db.select().from(settings).where(eq(settings.key, "radar.lastSyncAt")).limit(1);
-  if (!row) return null;
-  const date = new Date(row.value);
-  return Number.isNaN(date.getTime()) ? null : date;
+  return parseDate(await readSetting(POSTS_SYNC_AT_KEY));
+}
+
+/** 上次 Codex 重置同步时间（和动态分开，动态失败不影响它） */
+export async function getCodexSyncAt(): Promise<Date | null> {
+  return parseDate(await readSetting(CODEX_SYNC_AT_KEY));
 }

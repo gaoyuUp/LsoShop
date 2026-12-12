@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth/admin";
-import { getLastSyncAt, syncRadar, SYNC_COOLDOWN_MS } from "@/lib/radar-sync";
+import { getCodexSyncAt, getLastSyncAt, syncRadar, SYNC_COOLDOWN_MS } from "@/lib/radar-sync";
 
 const { radarCategories, radarPosts, codexResets } = schema;
 
@@ -185,11 +185,13 @@ export async function reorderRadarCategoriesAction(ids: number[]) {
 export async function syncRadarAction() {
   await requireAdmin();
 
-  // 与前台刷新共用 10 分钟冷却，避免重复请求上游
-  const last = await getLastSyncAt();
-  if (last && Date.now() - last.getTime() < SYNC_COOLDOWN_MS) {
-    const waitMin = Math.ceil((SYNC_COOLDOWN_MS - (Date.now() - last.getTime())) / 60_000);
-    backTo("/admin/radar", { skipped: "1", wait: String(waitMin) });
+  // 与前台刷新共用 10 分钟冷却，避免重复请求上游（动态 / Codex 各自判断）
+  const [lastPosts, lastCodex] = await Promise.all([getLastSyncAt(), getCodexSyncAt()]);
+  const fresh = (d: Date | null) => d !== null && Date.now() - d.getTime() < SYNC_COOLDOWN_MS;
+  if (fresh(lastPosts) && fresh(lastCodex)) {
+    const elapsed = Math.max(Date.now() - (lastPosts?.getTime() ?? 0), Date.now() - (lastCodex?.getTime() ?? 0));
+    const waitMin = Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 60_000);
+    backTo("/admin/radar", { skipped: "1", wait: String(Math.max(1, waitMin)) });
   }
 
   const result = await syncRadar();

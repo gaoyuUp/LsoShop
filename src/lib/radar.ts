@@ -297,10 +297,22 @@ export async function getCodexOverview(): Promise<CodexOverview> {
     getCodexScheduled(),
   ]);
 
-  // 预告的那条一旦正式落库，就不再当作「预告」
-  const scheduled = scheduledRaw && !rows.some((r) => r.externalId === scheduledRaw.id) ? scheduledRaw : null;
-
   const nowMs = Date.now();
+
+  // 预告兜底：正常情况下同步时就把过期的预告删掉了，这里再防一层。
+  // 同步失败 / 进程重启 / settings 残留时，不能让前台一直挂着「预告重置」。
+  const scheduled = (() => {
+    if (!scheduledRaw) return null;
+    // 预告 id 已正式落库 → 不再是预告
+    if (rows.some((r) => r.externalId === scheduledRaw.id)) return null;
+    const forMs = scheduledRaw.scheduledFor.getTime();
+    // 本地已有不早于预告时间的正式重置 → 说明已经重置过了
+    if (rows[0] && rows[0].announcedAt.getTime() >= forMs - 60_000) return null;
+    // 到点超过 6 小时还没确认，上游基本不会再补了
+    if (nowMs - forMs > 6 * 3_600_000) return null;
+    return scheduledRaw;
+  })();
+
   const resets: CodexReset[] = rows.map((r) => {
     const diff = Math.max(0, nowMs - r.announcedAt.getTime());
     const hours = Math.floor(diff / 3_600_000);

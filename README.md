@@ -54,7 +54,7 @@
 前台两个模块，导航入口在 logo 右侧（移动端在底部导航）：
 
 - `/radar`：AI 动态。顶部信息卡（条数 / 产品线 / 产品线雷达图）+ 产品线筛选；条目按「序号 / 账号栏 / 正文」三栏排布，正文支持 @提及、#标签、链接、`引用 @xxx` 引用卡与「查看原文」中英切换，配图 1~4 张按张数自适应排版并可点开大图左右翻页；每页 20 条「加载更多」在原地追加
-- `/radar/codex`：Codex 重置。信息卡内含最新公告与实时倒计时 + 进度环（上游有「预告重置」时优先显示预告倒计时，到点后转为「等待官方确认」），下面三张统计卡（已超过平均间隔 / 累计重置 / 近 30 天）、重置日历（热力图）与历次公告记录（每页 12 条，「再看 N 条」在当前位置追加，不跳路由）
+- `/radar/codex`：Codex 重置。信息卡内含最新公告与实时倒计时 + 进度环（上游有「预告重置」时优先显示预告倒计时，到点后转为「等待官方确认」），下面三张统计卡（距平均间隔 / 累计重置 / 近 30 天）、重置日历（热力图）与历次公告记录（每页 12 条，「再看 N 条」在当前位置追加，不跳路由）
 - 两个页签用滑块切换（带过渡动画），页面内容依次淡入
 - 顶部信息卡鼠标移上去有跟随光标的品牌色高光（`hero-glow.tsx`），雷达图节点悬停会放大并浮出名称
 
@@ -82,9 +82,13 @@ pnpm db:radar
 - 同步间隔统一为 **10 分钟**：`SYNC_COOLDOWN_MS` 定义在 `src/lib/radar-sync.ts`，前台刷新与后台同步接口共用同一份冷却判断，10 分钟内重复触发会提示剩余等待时间，不重复请求上游
 - **自动同步**：`src/instrumentation.ts` 在服务启动时注册定时器，启动 20 秒后先补一次，之后每 10 分钟检查一次，距上次同步超过间隔就自动拉取，无需人工点击
 - **访问兜底**：`/radar`、`/radar/codex` 渲染前会调用 `ensureFreshRadar()`，数据过期则先同步再出页面（最多等 8 秒，超时先渲染旧数据、同步在后台继续）；同步失败后 5 分钟内不重试，避免上游故障时每次访问都卡住
-- 同步实现见 `src/lib/radar-sync.ts`：cursor 翻页拉动态，按 `external_id` 去重；已存在的条目只更新内容，不改后台设置的 `status` / `featured` / `sort`
+- **动态与 Codex 各自独立**：两块有各自的同步时间戳（`radar.lastSyncAt` / `radar.codexSyncAt`），`syncRadarPosts()` 与 `syncCodexResets()` 各自 try/catch。动态要翻十几页、还要逐张下图片，经常几十秒甚至超时；Codex 只有一次 GET。以前两者塞在同一个 `try` 里，动态一抛错 Codex 就完全不跑，表现就是「来源站都重置了，我们这边还挂着上一轮」。现在 Codex 先跑、先落库，动态失败不影响它，也不会被动态的冷却拖住
+- 同步实现见 `src/lib/radar-sync.ts`：cursor 翻页拉动态，按 `external_id` 去重；已存在的条目只更新内容，不改后台设置的 `status` / `featured` / `sort`。同一条动态的多张配图并行下载
 - Codex 统计口径不自己推算：同步时把上游 `stats.avg_interval_days` / `total` / `last_reset_at` 原样存进 `settings` 表 `radar.codexStats`，前台直接读；只有没同步过才退化成按历史间隔估算
-- **预告重置**：上游 `/api/v1/radar/codex` 除 `resets` 外还有一个 `scheduled_reset`（公告已发、时间未到，带 `scheduled_for`）。同步时存进 `settings` 表 `radar.codexScheduled`，前台用它做倒计时；等这条正式出现在 `resets` 里（或上游把它置空），同步会自动清掉这个 key，不会残留
+- **预告重置**：上游 `/api/v1/radar/codex` 除 `resets` 外还有一个 `scheduled_reset`（公告已发、时间未到，带 `scheduled_for`）。同步时存进 `settings` 表 `radar.codexScheduled`，前台用它做倒计时
+  - 清理判据看时间线而不是 id：`scheduled_reset` 只是一条公告，真正生效后 `resets` 里出现的是**另一条 id**，所以不能拿「预告 id 是否已入库」来判断。现在是「上游置空 / 官方 `last_reset_at` 已到预告时间之后 / 预告 id 意外出现在 `resets` 里」三者任一即清
+  - 读取侧还有一层兜底（`getCodexOverview()`）：预告到点超过 6 小时、或本地已有不早于预告时间的正式重置，都不再当作预告展示。即使同步失败导致 `settings` 残留，前台也不会一直挂着「预告重置」
+  - 同步时会自检上游 `resets` 条数与本地条数，对不上打 `[radar] Codex 重置条数不一致` 警告日志
 - 命令行同步（可接 crontab）：`pnpm db:sync`
 - 新图片优先复用 `public/radar` 下随项目打包的那批，没有才下载到 `storage/uploads/radar`（通过 `/uploads/...` 访问）
 
