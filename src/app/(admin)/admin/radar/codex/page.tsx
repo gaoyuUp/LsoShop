@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { ArrowUpRight } from "lucide-react";
 import { Pagination } from "@/components/admin/pagination";
-import { getCodexOverview, listCodexResets } from "@/lib/radar";
-import { formatDateTime } from "@/lib/format";
+import { getCodexOverview, getCodexScheduled, listCodexResets } from "@/lib/radar";
+import { formatDateTime, formatDateTimeMinute, remainingLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Codex 重置记录" };
@@ -12,7 +12,7 @@ export default async function AdminCodexPage({ searchParams }: PageProps<"/admin
   await connection();
   const sp = await searchParams;
   const page = Math.max(1, Number(typeof sp.page === "string" ? sp.page : 1) || 1);
-  const [overview, list] = await Promise.all([getCodexOverview(), listCodexResets({ page, pageSize: 30 })]);
+  const [overview, list, scheduled] = await Promise.all([getCodexOverview(), listCodexResets({ page, pageSize: 30 }), getCodexScheduled()]);
 
   return (
     <div className="space-y-3">
@@ -32,6 +32,20 @@ export default async function AdminCodexPage({ searchParams }: PageProps<"/admin
       </div>
 
       {typeof sp.error === "string" && <p className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-3.5 py-2.5 text-[12px] text-rose-600 dark:text-rose-400">{sp.error}</p>}
+
+      {scheduled && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-3.5 py-2.5 text-[12px] text-amber-700 dark:text-amber-400">
+          <span>
+            上游预告：<span className="font-mono tabular-nums">{formatDateTimeMinute(scheduled.scheduledFor)}</span> 重置（{remainingLabel(scheduled.scheduledFor)}）
+            {scheduled.text && <span className="ml-1.5 text-amber-700/70 dark:text-amber-400/70">· {scheduled.text.slice(0, 40)}…</span>}
+          </span>
+          {scheduled.url && (
+            <a href={scheduled.url} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:no-underline">
+              查看公告
+            </a>
+          )}
+        </div>
+      )}
 
       <section className="overflow-hidden rounded-2xl border border-foreground/[0.07] bg-background/70 backdrop-blur">
         <div className="flex items-center justify-between border-b border-foreground/[0.06] px-4 py-2.5 sm:px-5">

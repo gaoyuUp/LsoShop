@@ -46,9 +46,7 @@ export function formatRelativeTime(d: Date | string | null | undefined) {
   if (hours < 24) return `${hours} 小时前`;
   const days = Math.floor(hours / 24);
   if (days < 30) return `${days} 天前`;
-  return new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit" }).format(
-    new Date(time),
-  );
+  return new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit" }).format(new Date(time));
 }
 
 /** 转成 <input type="datetime-local"> 用的北京时间字符串：2026-12-03T15:47 */
@@ -76,3 +74,26 @@ export const ORDER_STATUS: Record<string, { label: string; tone: "amber" | "sky"
   closed: { label: "已关闭", tone: "zinc" },
   refunded: { label: "已退款", tone: "rose" },
 };
+
+/** 距某个时间点还有多久（后台提示条用） */
+export function remainingLabel(date: Date | string) {
+  const target = typeof date === "string" ? new Date(date) : date;
+  const diff = target.getTime() - Date.now();
+  if (!Number.isFinite(diff)) return "";
+  if (diff <= 0) return "已到时间，等待确认";
+  const hours = Math.floor(diff / 3_600_000);
+  const minutes = Math.floor((diff % 3_600_000) / 60_000);
+  if (hours >= 24) return `还有 ${Math.floor(hours / 24)} 天 ${hours % 24} 小时`;
+  if (hours >= 1) return `还有 ${hours} 小时 ${minutes} 分`;
+  return `还有 ${minutes} 分`;
+}
+
+/** 距某个时间点过去了多久（可传入固定 now，便于服务端渲染） */
+export function relativeAgo(date: Date | string, nowMs: number) {
+  const target = typeof date === "string" ? new Date(date) : date;
+  const diff = Math.max(0, nowMs - target.getTime());
+  const hours = Math.floor(diff / 3_600_000);
+  if (hours < 1) return "刚刚";
+  if (hours < 24) return `${hours}小时前`;
+  return `${Math.max(1, Math.round(diff / 86_400_000))}天前`;
+}

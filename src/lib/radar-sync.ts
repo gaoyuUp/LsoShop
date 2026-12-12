@@ -7,8 +7,7 @@ import { db, schema } from "@/db";
 import { env } from "@/lib/env";
 
 const API = "https://prodclub.ai/api/v1/radar";
-const UA =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const HEADERS = {
   "User-Agent": UA,
   Accept: "application/json",
@@ -44,6 +43,17 @@ type UpstreamPost = {
   event_at: string;
 };
 type UpstreamReset = { id: string; type: string; text?: string; url?: string; announced_at: string };
+/** 上游的「已预告、尚未确认生效」的重置（例如公告说 8pm PST 重置） */
+type UpstreamScheduledReset = {
+  id: string;
+  type: string;
+  text?: string;
+  url?: string;
+  announced_at: string;
+  scheduled_for: string;
+};
+
+const CODEX_SCHEDULED_KEY = "radar.codexScheduled";
 
 export type SyncResult = {
   ok: boolean;
@@ -145,11 +155,7 @@ async function ensureAuthor(post: UpstreamPost, categoryId: number, sortHint: nu
   const [existing] = await db.select().from(radarAuthors).where(eq(radarAuthors.handle, handle)).limit(1);
   if (existing) return existing.id;
 
-  const avatar = await saveRemoteImage(
-    post.author_avatar_url ? `https://prodclub.ai${post.author_avatar_url}` : "",
-    safeName(handle),
-    "radar/avatars",
-  );
+  const avatar = await saveRemoteImage(post.author_avatar_url ? `https://prodclub.ai${post.author_avatar_url}` : "", safeName(handle), "radar/avatars");
   await db
     .insert(radarAuthors)
     .values({
@@ -255,6 +261,7 @@ export async function syncRadar({ maxPages = 15 }: { maxPages?: number } = {}): 
       data: {
         fetched_at?: string;
         resets: UpstreamReset[];
+        scheduled_reset?: UpstreamScheduledReset | null;
         stats?: { avg_interval_days?: number; total?: number; last_reset_at?: string };
       };
     }>(`${API}/codex`);
@@ -275,7 +282,32 @@ export async function syncRadar({ maxPages = 15 }: { maxPages?: number } = {}): 
       }
     }
 
-    // 2.1 官方统计原样存下来（平均间隔等数字不再本地推算，避免和来源站对不上）
+    // 2.1 预告中的重置：上游会先给 scheduled_reset（公告已发、时间未到），
+    // 等真正生效后它会出现在 resets 里，那时再把预告清掉。
+    const scheduled = codex.data.scheduled_reset;
+    if (scheduled?.id && scheduled.scheduled_for && scheduled.announced_at) {
+      const [dup] = await db.select({ id: codexResets.id }).from(codexResets).where(eq(codexResets.externalId, scheduled.id)).limit(1);
+      if (dup) {
+        await db.delete(settings).where(eq(settings.key, CODEX_SCHEDULED_KEY));
+      } else {
+        const snapshot = JSON.stringify({
+          id: scheduled.id,
+          type: scheduled.type || "regular",
+          text: scheduled.text ?? "",
+          url: scheduled.url ?? "",
+          announcedAt: scheduled.announced_at,
+          scheduledFor: scheduled.scheduled_for,
+        });
+        await db
+          .insert(settings)
+          .values({ key: CODEX_SCHEDULED_KEY, value: snapshot })
+          .onDuplicateKeyUpdate({ set: { value: snapshot } });
+      }
+    } else {
+      await db.delete(settings).where(eq(settings.key, CODEX_SCHEDULED_KEY));
+    }
+
+    // 2.2 官方统计原样存下来（平均间隔等数字不再本地推算，避免和来源站对不上）
     const stats = codex.data.stats;
     if (stats && typeof stats.avg_interval_days === "number") {
       const snapshot = JSON.stringify({
@@ -299,10 +331,7 @@ export async function syncRadar({ maxPages = 15 }: { maxPages?: number } = {}): 
 
     return {
       ok: true,
-      message:
-        postsAdded + resetsAdded + authorsAdded === 0
-          ? "已是最新"
-          : `新增 ${postsAdded} 条动态、${resetsAdded} 条重置记录`,
+      message: postsAdded + resetsAdded + authorsAdded === 0 ? "已是最新" : `新增 ${postsAdded} 条动态、${resetsAdded} 条重置记录`,
       postsAdded,
       postsUpdated,
       authorsAdded,
@@ -326,7 +355,8 @@ export async function syncRadar({ maxPages = 15 }: { maxPages?: number } = {}): 
 export const SYNC_COOLDOWN_MS = 10 * 60_000;
 
 /** 上次同步时间（前台展示「x 分钟前更新」） */
-export async function getLastSyncAt(): Promise<Date | null> {  const [row] = await db.select().from(settings).where(eq(settings.key, "radar.lastSyncAt")).limit(1);
+export async function getLastSyncAt(): Promise<Date | null> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, "radar.lastSyncAt")).limit(1);
   if (!row) return null;
   const date = new Date(row.value);
   return Number.isNaN(date.getTime()) ? null : date;

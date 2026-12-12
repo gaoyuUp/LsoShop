@@ -64,18 +64,8 @@ const postColumns = {
 export type RadarPostPage = { rows: RadarPost[]; total: number };
 
 /** 前台动态列表：按厂商筛选 + 分页 */
-export async function listRadarPosts({
-  categorySlug = "",
-  page = 1,
-  pageSize = 20,
-}: {
-  categorySlug?: string;
-  page?: number;
-  pageSize?: number;
-}): Promise<RadarPostPage> {
-  const where = categorySlug
-    ? and(eq(radarPosts.status, "published"), eq(radarCategories.slug, categorySlug))
-    : eq(radarPosts.status, "published");
+export async function listRadarPosts({ categorySlug = "", page = 1, pageSize = 20 }: { categorySlug?: string; page?: number; pageSize?: number }): Promise<RadarPostPage> {
+  const where = categorySlug ? and(eq(radarPosts.status, "published"), eq(radarCategories.slug, categorySlug)) : eq(radarPosts.status, "published");
 
   const [rows, [countRow]] = await Promise.all([
     db
@@ -157,18 +147,8 @@ function toPostView(row: {
 }
 
 /** 前台「加载更多」：按偏移量取下一页，供客户端原地追加 */
-export async function loadRadarPostsPage({
-  categorySlug = "",
-  offset = 0,
-  limit = 20,
-}: {
-  categorySlug?: string;
-  offset?: number;
-  limit?: number;
-}): Promise<{ rows: RadarPostView[]; total: number }> {
-  const where = categorySlug
-    ? and(eq(radarPosts.status, "published"), eq(radarCategories.slug, categorySlug))
-    : eq(radarPosts.status, "published");
+export async function loadRadarPostsPage({ categorySlug = "", offset = 0, limit = 20 }: { categorySlug?: string; offset?: number; limit?: number }): Promise<{ rows: RadarPostView[]; total: number }> {
+  const where = categorySlug ? and(eq(radarPosts.status, "published"), eq(radarCategories.slug, categorySlug)) : eq(radarPosts.status, "published");
 
   const [rows, [countRow]] = await Promise.all([
     db
@@ -192,11 +172,7 @@ export async function loadRadarPostsPage({
 
 /** 单条动态（后台编辑 / 详情用） */
 export async function getRadarPost(id: number) {
-  const [row] = await db
-    .select()
-    .from(radarPosts)
-    .where(eq(radarPosts.id, id))
-    .limit(1);
+  const [row] = await db.select().from(radarPosts).where(eq(radarPosts.id, id)).limit(1);
   return row ?? null;
 }
 
@@ -235,6 +211,20 @@ export type CodexOverview = {
   elapsedMs: number;
   /** 今天（UTC 日期字符串），日历渲染用 */
   todayKey: string;
+  /** 上游已预告、尚未确认生效的重置（没有则为 null） */
+  scheduled: CodexScheduledReset | null;
+  /** 服务端计算这批数据时的时间戳，页面避免在渲染里读时钟 */
+  nowMs: number;
+};
+
+/** 上游 scheduled_reset：公告已发、时间未到 */
+export type CodexScheduledReset = {
+  id: string;
+  type: string;
+  text: string;
+  url: string;
+  announcedAt: Date;
+  scheduledFor: Date;
 };
 
 /** 来源站 /api/v1/radar/codex 返回的 stats，同步时原样落库 */
@@ -246,6 +236,29 @@ export type CodexStatsSnapshot = {
 };
 
 const CODEX_STATS_KEY = "radar.codexStats";
+const CODEX_SCHEDULED_KEY = "radar.codexScheduled";
+
+/** 读同步时保存的「预告重置」（没有就返回 null） */
+export async function getCodexScheduled(): Promise<CodexScheduledReset | null> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, CODEX_SCHEDULED_KEY)).limit(1);
+  if (!row?.value) return null;
+  try {
+    const parsed = JSON.parse(row.value) as Partial<Record<keyof CodexScheduledReset, unknown>>;
+    const scheduledFor = typeof parsed.scheduledFor === "string" ? new Date(parsed.scheduledFor) : null;
+    const announcedAt = typeof parsed.announcedAt === "string" ? new Date(parsed.announcedAt) : null;
+    if (!scheduledFor || Number.isNaN(scheduledFor.getTime()) || !announcedAt) return null;
+    return {
+      id: String(parsed.id ?? ""),
+      type: String(parsed.type ?? "regular"),
+      text: String(parsed.text ?? ""),
+      url: String(parsed.url ?? ""),
+      announcedAt,
+      scheduledFor,
+    };
+  } catch {
+    return null;
+  }
+}
 
 /** 读同步时保存的官方统计（没有就返回 null） */
 export async function getCodexStatsSnapshot(): Promise<CodexStatsSnapshot | null> {
@@ -267,10 +280,11 @@ export async function getCodexStatsSnapshot(): Promise<CodexStatsSnapshot | null
 
 /** Codex 重置全量数据与统计（前台 /radar/codex 一次取回） */
 export async function getCodexOverview(): Promise<CodexOverview> {
-  const [rows, snapshot] = await Promise.all([
+  const [rows, snapshot, scheduledRaw] = await Promise.all([
     db
       .select({
         id: codexResets.id,
+        externalId: codexResets.externalId,
         type: codexResets.type,
         text: codexResets.text,
         url: codexResets.url,
@@ -280,7 +294,11 @@ export async function getCodexOverview(): Promise<CodexOverview> {
       .from(codexResets)
       .orderBy(desc(codexResets.announcedAt), desc(codexResets.id)),
     getCodexStatsSnapshot(),
+    getCodexScheduled(),
   ]);
+
+  // 预告的那条一旦正式落库，就不再当作「预告」
+  const scheduled = scheduledRaw && !rows.some((r) => r.externalId === scheduledRaw.id) ? scheduledRaw : null;
 
   const nowMs = Date.now();
   const resets: CodexReset[] = rows.map((r) => {
@@ -329,6 +347,8 @@ export async function getCodexOverview(): Promise<CodexOverview> {
     calendarCount,
     elapsedMs: resets[0] ? now - resets[0].announcedAt.getTime() : 0,
     todayKey: new Date(now).toISOString().slice(0, 10),
+    scheduled,
+    nowMs: now,
   };
 }
 
@@ -364,13 +384,7 @@ function gapText(current: Date, previous: Date) {
  * 前台「加载更多」用：按偏移量取重置记录。
  * 多取一条用来算最后一条和下一次的间隔，不会因为分页断在中间而少显示「隔 N 天」。
  */
-export async function loadCodexResetsPage({
-  offset = 0,
-  limit = 12,
-}: {
-  offset?: number;
-  limit?: number;
-}): Promise<{ rows: CodexResetView[]; total: number }> {
+export async function loadCodexResetsPage({ offset = 0, limit = 12 }: { offset?: number; limit?: number }): Promise<{ rows: CodexResetView[]; total: number }> {
   const [raw, [countRow]] = await Promise.all([
     db
       .select()
