@@ -33,11 +33,13 @@ export function CodexStats({
   const markerPercent = Math.min(100, (avgIntervalDays / scale) * 100);
   const regularPercent = total > 0 ? (regularCount / total) * 100 : 0;
 
-  /** 距上次重置多久：不足 1 小时说「刚刚」，不足 1 天按小时，再往上按天 */
+  /** 距上次重置多久：不足 1 分钟说「刚刚」，不足 1 小时按分钟，再往上按小时 / 天 */
   const elapsedText = (() => {
-    const hours = elapsedDays * 24;
-    if (hours < 1) return "刚刚";
-    if (hours < 24) return `${Math.round(hours)} 小时`;
+    const minutes = Math.floor(elapsedDays * 24 * 60);
+    if (minutes < 1) return "刚刚";
+    if (minutes < 60) return `${minutes} 分钟`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} 小时`;
     return `${elapsedDays.toFixed(1)} 天`;
   })();
 

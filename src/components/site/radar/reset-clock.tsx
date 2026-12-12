@@ -70,6 +70,26 @@ export function CodexCountdown({
   const overdueDays = Math.max(0, elapsed / 86_400_000 - avgIntervalDays);
   const remainingDays = Math.max(0, avgIntervalDays - elapsed / 86_400_000);
 
+  // 「距上次重置已过」按跨度换单位：刚重置看分秒，过 1 小时看时分，过 1 天才看天时。
+  // 固定显示「0 天 0 时」在刚重置时等于没信息量。
+  const elapsedPairs = (() => {
+    const { days, hours, minutes, seconds } = splitDuration(elapsed);
+    if (days > 0)
+      return [
+        { v: days, u: "天" },
+        { v: pad(hours), u: "时" },
+      ];
+    if (hours > 0)
+      return [
+        { v: hours, u: "时" },
+        { v: pad(minutes), u: "分" },
+      ];
+    return [
+      { v: minutes, u: "分" },
+      { v: pad(seconds), u: "秒" },
+    ];
+  })();
+
   const ringPercent = scheduled ? scheduledProgress : Math.min(100, Math.round(rawPercent));
   const amber = arrived || overdue;
 
@@ -129,14 +149,12 @@ export function CodexCountdown({
           <>
             <div className="text-[11px] text-muted-foreground">距上次重置已过</div>
             <div className="mt-1.5 flex items-end gap-2.5">
-              <span className="flex items-baseline gap-1">
-                <CountUp value={Math.floor(elapsed / 86_400_000)} className="font-mono text-[34px] font-semibold leading-none tabular-nums sm:text-[38px]" />
-                <span className="text-[11px] text-muted-foreground">天</span>
-              </span>
-              <span className="flex items-baseline gap-1">
-                <CountUp value={Math.floor((elapsed % 86_400_000) / 3_600_000)} className="font-mono text-[34px] font-semibold leading-none tabular-nums sm:text-[38px]" />
-                <span className="text-[11px] text-muted-foreground">时</span>
-              </span>
+              {elapsedPairs.map((item, i) => (
+                <span key={i} className="flex items-baseline gap-1">
+                  <span className="font-mono text-[34px] font-semibold leading-none tabular-nums sm:text-[38px]">{item.v}</span>
+                  <span className="text-[11px] text-muted-foreground">{item.u}</span>
+                </span>
+              ))}
             </div>
             <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <RotateCcw className="size-3" />
