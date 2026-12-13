@@ -257,7 +257,8 @@ pnpm dev
 | `SITE_URL` | 站点地址，用于邮件链接和支付回调，线上填 `https://你的域名` |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | 首次 `db:seed` 时创建后台账号；改密码后重新 seed 会重置 |
 | `AUTH_SECRET` | JWT 签名密钥，线上必须更换：`openssl rand -hex 32` |
-| `PAYMENT_MODE` | `mock`（当前）/ `alipay`（拿到资质后） |
+| `PAYMENT_MODE` | `mock` / `alipay`；**仅首次部署兜底**，正式配置在后台「设置 → 支付渠道」 |
+| `ALIPAY_APP_ID` 等 | 支付宝初始 / 兜底配置；后台配置优先级更高（私钥加密存储） |
 | `ORDER_EXPIRE_MINUTES` | 未支付订单超时时间，默认 15 分钟 |
 | `MAIL_HOST` 等 | 邮件初始 / 兜底配置；更推荐在后台「设置 → 邮件服务」管理（优先级更高、密码加密） |
 | `MAIL_FROM` | 发件人名称与地址 |
@@ -267,16 +268,23 @@ pnpm dev
 
 ### 支付宝
 
-当前 `PAYMENT_MODE=mock`，订单页展示二维码并提供「模拟支付成功」按钮，完整走通下单、发货、邮件与查询流程。
+支持两种模式，登录后台「设置 → 支付渠道」切换：
 
-拿到支付宝当面付资质后：
+- **模拟支付**：订单页展示占位二维码 +「模拟支付成功」按钮，完整走通下单、发货、邮件与查询流程；
+- **支付宝当面付**：真实收款，扫码支付成功后由异步通知自动发货。
 
-1. 在 `.env.local` 配置 `PAYMENT_MODE=alipay`、`ALIPAY_APP_ID`、私钥/公钥；
-2. 在 `src/lib/payment/index.ts` 的 `alipayProvider.createPayment` 中调用 `alipay.trade.precreate`，返回二维码内容；
-3. 在 `src/app/api/payment/alipay/notify/route.ts` 中验签，确认 `TRADE_SUCCESS` / `TRADE_FINISHED` 与金额后调用 `markOrderPaid(out_trade_no, trade_no)`；
-4. 返回纯文本 `success`。
+切换到真实收款只需在后台填四项，保存即生效，**不用改代码也不用重启**：
 
-订单、锁库存、自动/人工发货、邮件通知逻辑均已就绪，无需改动。
+1. `App ID`（开放平台应用详情页的 16 位数字）；
+2. `应用私钥`（支付宝密钥工具生成，支持单行 base64 或完整 PEM，入库前 AES-GCM 加密）；
+3. `支付宝公钥`（注意是「支付宝公钥」，不是「应用公钥」，填错会导致验签失败、订单不自动发货）；
+4. `网关地址`（沙箱 `https://openapi-sandbox.dl.alipaydev.com/gateway.do`，上线换正式网关）。
+
+异步通知地址默认由 `SITE_URL` 拼成 `/api/payment/alipay/notify`，必须是公网可访问的 HTTPS 地址（支付宝无法回调 http / localhost），需要时可在后台覆盖。
+
+保存后点「测试支付宝连通性」自检：会向支付宝查询一个不存在的测试订单，验证网关、AppID 与签名，**不产生任何真实交易**。
+
+链路：`alipay.trade.precreate` 预下单拿 `qr_code` → 买家扫码 → 异步通知验签 → 校验 `trade_status` 与金额 → 幂等标记已支付 → 自动发货。订单、锁库存、发货、邮件逻辑均复用现有流程。
 
 ### 邮件
 

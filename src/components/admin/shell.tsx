@@ -59,7 +59,7 @@ function pageTitle(pathname: string) {
   if (pathname.startsWith("/admin/orders/")) return { title: "订单详情", desc: "查看支付、发货与邮件记录" };
   if (pathname.startsWith("/admin/orders")) return { title: "订单管理", desc: "筛选、确认与发货" };
   if (pathname.startsWith("/admin/emails")) return { title: "邮件记录", desc: "所有交付邮件的发送状态" };
-  if (pathname.startsWith("/admin/settings")) return { title: "站点设置", desc: "公告、联系方式与账号安全" };
+  if (pathname.startsWith("/admin/settings")) return { title: "站点设置", desc: "按分区管理站点、支付、邮件、推广与系统" };
   if (pathname.startsWith("/admin/dev/codes")) return { title: "验证码收件箱", desc: "测试阶段读取代理邮箱验证码" };
   return { title: "管理后台", desc: "" };
 }

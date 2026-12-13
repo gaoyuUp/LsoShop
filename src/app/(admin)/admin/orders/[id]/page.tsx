@@ -66,7 +66,7 @@ const STATUS_ICON: Record<string, typeof Clock3> = {
 export default async function AdminOrderDetailPage({ params, searchParams }: PageProps<"/admin/orders/[id]">) {
   await connection();
   const { id } = await params;
-  const [data, mailStatus] = await Promise.all([getOrderDetail(Number(id)), getMailStatus()]);
+  const [data, mailStatus, mockPayment] = await Promise.all([getOrderDetail(Number(id)), getMailStatus(), isMockPayment()]);
   if (!data) notFound();
   const { order, mails, affiliate } = data;
   const sp = await searchParams;
@@ -325,7 +325,7 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Pag
               </h3>
               <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
                 如果买家已通过支付宝或其他方式付款，可以在这里手动确认。确认后自动发货规格会立即从库存发货，并发送交付邮件。
-                {isMockPayment() && <span className="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-700 dark:text-amber-300">当前为模拟支付模式</span>}
+                {mockPayment && <span className="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-700 dark:text-amber-300">当前为模拟支付模式</span>}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <form action={confirmPaymentAction}>

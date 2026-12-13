@@ -61,6 +61,8 @@ type OrderView = {
   deliveredAt: string | null;
   deliveryItems: string[];
   payment: { qrContent: string; mock: boolean } | null;
+  /** 支付通道异常时的提示（密钥未配置、支付宝超时等），此时 payment 为 null */
+  paymentError?: string | null;
   serverNow: string;
 };
 
@@ -647,7 +649,11 @@ function PaymentCard({
           </span>
         )}
         <div className="relative mt-6">
-          {qr ? (
+          {order.paymentError ? (
+            <div className="grid size-32 place-items-center rounded-xl bg-rose-50 px-2 text-center text-[10px] leading-relaxed text-rose-500 lg:size-36">
+              支付通道暂不可用
+            </div>
+          ) : qr ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={qr} alt="支付二维码" className="size-32 rounded-xl lg:size-36" />
           ) : (
@@ -655,11 +661,13 @@ function PaymentCard({
               <QrCode className="size-10 animate-pulse text-[#9aa6bd]" />
             </div>
           )}
-          <span className="absolute left-1/2 top-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg bg-white shadow-md ring-1 ring-black/5">
-            <AlipayIcon className="size-4 text-[#1677ff]" />
-          </span>
+          {!order.paymentError && (
+            <span className="absolute left-1/2 top-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg bg-white shadow-md ring-1 ring-black/5">
+              <AlipayIcon className="size-4 text-[#1677ff]" />
+            </span>
+          )}
         </div>
-        <p className="mt-3 text-center text-[10px] text-[#6b7688]">{t.order.scan}</p>
+        <p className="mt-3 text-center text-[10px] text-[#6b7688]">{order.paymentError ? "请联系客服人工收款" : t.order.scan}</p>
       </div>
 
       <div className="flex flex-col p-3 md:p-4 lg:p-5">
@@ -692,7 +700,11 @@ function PaymentCard({
         </div>
 
         <div className="mt-auto pt-4 md:pt-5">
-          {order.payment?.mock ? (
+          {order.paymentError ? (
+            <p className="text-center text-[11px] leading-relaxed text-rose-500">
+              支付通道暂时不可用，请联系客服确认收款后再刷新本页
+            </p>
+          ) : order.payment?.mock ? (
             <>
               <button
                 type="button"

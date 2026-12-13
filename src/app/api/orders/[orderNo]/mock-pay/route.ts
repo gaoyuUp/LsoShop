@@ -1,9 +1,10 @@
 import { json } from "@/lib/http";
-import { isMockPayment, lookupOrder, markOrderPaid, OrderError } from "@/lib/orders";
+import { lookupOrder, markOrderPaid, OrderError } from "@/lib/orders";
+import { isMockPayment } from "@/lib/payment";
 
-/** 模拟支付（仅 PAYMENT_MODE=mock 时可用） */
+/** 模拟支付（仅支付渠道为「模拟支付」时可用，配置见后台「设置 → 支付渠道」） */
 export async function POST(req: Request, ctx: RouteContext<"/api/orders/[orderNo]/mock-pay">) {
-  if (!isMockPayment()) return json({ error: "模拟支付未开启" }, 403);
+  if (!(await isMockPayment())) return json({ error: "模拟支付未开启" }, 403);
   const { orderNo } = await ctx.params;
   const body = (await req.json().catch(() => ({}))) as { credential?: string };
   const credential = String(body.credential ?? "");

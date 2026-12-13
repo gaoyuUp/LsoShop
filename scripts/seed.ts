@@ -13,7 +13,7 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import * as schema from "../src/db/schema";
-import { encryptSecret } from "../src/lib/crypto";
+import { encryptSecret, toPem } from "../src/lib/crypto";
 
 function hostAndUserReady(host: string, user: string, pass: string) {
   return Boolean(host && user && pass);
@@ -180,6 +180,22 @@ async function main() {
     await db.insert(schema.settings).values({ key, value }).onDuplicateKeyUpdate({ set: { key } });
   }
   if (mailHost) console.log("✓ 已写入初始邮件配置（后台「设置 → 邮件服务」可修改）");
+
+  // 首次部署可用环境变量初始化支付宝配置；已有的后台配置不会被覆盖。
+  const alipayAppId = (process.env.ALIPAY_APP_ID || "").trim();
+  if (alipayAppId) {
+    const alipaySettings: Record<string, string> = {
+      payMode: process.env.PAYMENT_MODE === "alipay" ? "alipay" : "mock",
+      alipayAppId,
+      alipayGateway: (process.env.ALIPAY_GATEWAY || "").trim(),
+    };
+    if (process.env.ALIPAY_PRIVATE_KEY) alipaySettings.alipayPrivateKey = encryptSecret(toPem(process.env.ALIPAY_PRIVATE_KEY, "PRIVATE"));
+    if (process.env.ALIPAY_PUBLIC_KEY) alipaySettings.alipayPublicKey = toPem(process.env.ALIPAY_PUBLIC_KEY, "PUBLIC");
+    for (const [key, value] of Object.entries(alipaySettings)) {
+      await db.insert(schema.settings).values({ key, value }).onDuplicateKeyUpdate({ set: { key } });
+    }
+    console.log("✓ 已写入初始支付宝配置（后台「设置 → 支付渠道」可修改）");
+  }
 
   await conn.end();
 }

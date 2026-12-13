@@ -5,7 +5,7 @@ import { customAlphabet } from "nanoid";
 import { db, schema } from "@/db";
 import { env } from "@/lib/env";
 import { deliveryEmailHtml, sendMail } from "@/lib/mail";
-import { getPaymentProvider, isMockPayment } from "@/lib/payment";
+import { getPaymentProvider } from "@/lib/payment";
 import { getSiteConfig } from "@/lib/site-config";
 
 const { orders, inventoryItems, products, productVariants, customerEntitlements } = schema;
@@ -336,6 +336,19 @@ export async function createOrder(input: CreateOrderInput) {
   return { orderNo, token, orderType: attribution.orderType };
 }
 
+/** 校验支付宝通知中的金额与本地订单一致后，确认付款。 */
+export async function markOrderPaidFromAlipay(orderNo: string, amount: string, tradeNo: string) {
+  if (!/^\d+(\.\d{1,2})?$/.test(amount) || !tradeNo) throw new OrderError("支付宝通知参数无效");
+  const [order] = await db
+    .select({ totalCents: orders.totalCents })
+    .from(orders)
+    .where(eq(orders.orderNo, orderNo))
+    .limit(1);
+  if (!order) throw new OrderError("订单不存在");
+  if (Math.round(Number(amount) * 100) !== order.totalCents) throw new OrderError("支付宝通知金额与订单不一致");
+  await markOrderPaid(orderNo, tradeNo);
+}
+
 /**
  * 支付成功入口（支付宝异步通知 / 模拟支付 / 后台手动确认 都走这里）。
  * 幂等：重复调用不会重复发货。
@@ -524,12 +537,23 @@ function safeEqual(a: string, b: string) {
 }
 
 async function toPublicOrder(order: typeof orders.$inferSelect) {
-  const payment =
-    order.status === "pending" ? await getPaymentProvider().createPayment({
-      orderNo: order.orderNo,
-      subject: `${order.productName} ${order.variantName}`,
-      totalCents: order.totalCents,
-    }) : null;
+  // 支付通道异常（密钥没配、支付宝超时）不能把整个订单页打成 500，
+  // 改为把错误透出给前端展示，买家仍然可以联系客服人工确认收款。
+  let payment: { qrContent: string; mock: boolean } | null = null;
+  let paymentError: string | null = null;
+  if (order.status === "pending") {
+    try {
+      const provider = await getPaymentProvider();
+      payment = await provider.createPayment({
+        orderNo: order.orderNo,
+        subject: `${order.productName} ${order.variantName}`,
+        totalCents: order.totalCents,
+      });
+    } catch (error) {
+      paymentError = error instanceof Error ? error.message : "支付通道暂时不可用";
+      console.error("[order] 创建支付失败", order.orderNo, error);
+    }
+  }
   return {
     orderNo: order.orderNo,
     status: order.status,
@@ -554,6 +578,7 @@ async function toPublicOrder(order: typeof orders.$inferSelect) {
         ? order.deliveryContent.split(DELIVERY_SEPARATOR).map((s) => s.trim()).filter(Boolean)
         : [],
     payment: payment ? { qrContent: payment.qrContent, mock: payment.mock } : null,
+    paymentError,
     serverNow: new Date().toISOString(),
   };
 }
@@ -580,5 +605,3 @@ export async function lookupOrder(
     agentScope: order.affiliateId === viewerAffiliateId ? order.orderType : null,
   };
 }
-
-export { isMockPayment };

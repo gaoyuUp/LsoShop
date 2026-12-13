@@ -49,3 +49,6 @@ next-env.d.ts
 # ignore all dotfiles except the ignore rules themselves
 .*
 !.gitignore
+
+# 环境变量模板需要跟着代码走，单独放行（.env.local 仍然忽略）
+!.env.example
