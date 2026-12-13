@@ -246,7 +246,9 @@ export async function getCodexScheduled(): Promise<CodexScheduledReset | null> {
     const parsed = JSON.parse(row.value) as Partial<Record<keyof CodexScheduledReset, unknown>>;
     const scheduledFor = typeof parsed.scheduledFor === "string" ? new Date(parsed.scheduledFor) : null;
     const announcedAt = typeof parsed.announcedAt === "string" ? new Date(parsed.announcedAt) : null;
-    if (!scheduledFor || Number.isNaN(scheduledFor.getTime()) || !announcedAt) return null;
+    // 两个时间都要校验有效性：Invalid Date 是 truthy 的，只判空会让 NaN 一路传到
+    // 倒计时的进度环（React 会报 "Received NaN for the strokeDashoffset attribute"）
+    if (!scheduledFor || Number.isNaN(scheduledFor.getTime()) || !announcedAt || Number.isNaN(announcedAt.getTime())) return null;
     return {
       id: String(parsed.id ?? ""),
       type: String(parsed.type ?? "regular"),

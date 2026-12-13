@@ -90,7 +90,8 @@ export function CodexCountdown({
     ];
   })();
 
-  const ringPercent = scheduled ? scheduledProgress : Math.min(100, Math.round(rawPercent));
+  // 兜底：任何一路算出 NaN 都退化成 0，否则 strokeDashoffset 会被 React 判为非法属性
+  const ringPercent = (scheduled ? scheduledProgress : Math.min(100, Math.round(rawPercent))) || 0;
   const amber = arrived || overdue;
 
   // 环：周长 2πr，r=42（viewBox 100）
