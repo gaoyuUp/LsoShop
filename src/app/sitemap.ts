@@ -17,10 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .where(eq(schema.products.listed, true))
     .orderBy(asc(schema.products.sort), asc(schema.products.id));
 
-  const latestUpdate = rows.reduce(
-    (latest, product) => (product.updatedAt > latest ? product.updatedAt : latest),
-    new Date(0),
-  );
+  const latestUpdate = rows.reduce((latest, product) => (product.updatedAt > latest ? product.updatedAt : latest), new Date(0));
 
   // AI 雷达的最新动态时间，用于 sitemap 的 lastModified
   const [radarLatest] = await db
@@ -36,6 +33,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: latestUpdate > new Date(0) ? latestUpdate : new Date(),
       changeFrequency: "weekly",
       priority: 1,
+    },
+    {
+      url: absoluteUrl("/products"),
+      lastModified: latestUpdate > new Date(0) ? latestUpdate : new Date(),
+      changeFrequency: "daily",
+      priority: 0.95,
     },
     {
       url: absoluteUrl("/radar"),

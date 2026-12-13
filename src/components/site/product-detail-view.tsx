@@ -9,7 +9,7 @@ import { RichText } from "./rich-text";
 /** 商品详情主体：根路径与代理链接共用，仅面包屑入口/价格由上层传入。 */
 export function ProductDetailView({
   product,
-  homeHref = "/",
+  homeHref = "/products",
   priceBadge,
   couponCode,
   couponLabel,
@@ -29,7 +29,7 @@ export function ProductDetailView({
   return (
     <div className="mx-auto max-w-6xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10 sm:pt-6">
       <nav aria-label="面包屑" className="flex flex-wrap items-center gap-1.5 px-2 py-1 text-sm text-muted-foreground">
-        <a href={`${homeHref}#products`} className="inline-flex items-center gap-1 transition hover:text-foreground">
+        <a href={homeHref} className="inline-flex items-center gap-1 transition hover:text-foreground">
           <ArrowLeft className="size-3.5" aria-hidden />
           商品列表
         </a>

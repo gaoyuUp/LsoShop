@@ -5,14 +5,17 @@
 const zhCN = {
   brand: { name: "灵搜小店", slogan: "精选 AI 账号与订阅服务", tagline: "付款即发货 · 交付内容随时可查" },
   nav: { products: "全部商品", orders: "我的订单", support: "客服" },
+  /** 全部商品页（/products 与代理店铺 /r/:code 共用） */
+  catalog: {
+    title: "全部商品",
+    desc: "每一件都经过实测，下单后按商品说明交付",
+  },
   home: {
     title1: "把好用的 AI，",
     title2: "装进口袋。",
     desc: "精选数字商品与订阅服务。下单后按商品说明交付，订单随时可查。",
     cta: "开始选购",
     lookup: "查询订单",
-    sectionTitle: "在售商品",
-    sectionDesc: "每一件都经过实测，下单后按商品说明交付",
     features: [
       { title: "快速交付", desc: "付款成功后按商品说明自动或人工交付" },
       { title: "售后保障", desc: "不同数字商品的保障期以购买须知为准" },

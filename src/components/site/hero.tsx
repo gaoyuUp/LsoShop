@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDown, Mail, Search, ShieldCheck, Zap } from "lucide-react";
+import { ArrowRight, Mail, Search, ShieldCheck, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useT } from "@/i18n/provider";
@@ -13,11 +13,14 @@ export function Hero({
   compact = false,
   logoUrl,
   ordersHref = "/orders",
+  productsHref = "/products",
 }: {
   announcement: string;
   compact?: boolean;
   logoUrl?: string;
   ordersHref?: string;
+  /** 「开始选购」目标：主站去 /products，代理店铺留在 /r/:code */
+  productsHref?: string;
 }) {
   const t = useT();
   const item = (i: number) => ({
@@ -27,7 +30,13 @@ export function Hero({
   });
 
   return (
-    <section className={compact ? "relative mx-auto flex max-w-6xl flex-col items-center px-5 pb-4 pt-4 text-center sm:px-6 sm:pb-8 sm:pt-12" : "relative mx-auto flex max-w-6xl flex-col items-center px-6 pb-16 pt-16 text-center sm:pt-24"}>
+    <section
+      className={
+        compact
+          ? "relative mx-auto flex max-w-6xl flex-col items-center px-5 pb-4 pt-4 text-center sm:px-6 sm:pb-8 sm:pt-12"
+          : "relative mx-auto flex max-w-6xl flex-col items-center px-6 pb-16 pt-16 text-center sm:pt-24"
+      }
+    >
       <motion.div
         initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
         animate={{ opacity: 1, scale: 1, rotate: 0 }}
@@ -52,24 +61,34 @@ export function Hero({
         </motion.div>
       )}
 
-      <motion.h1 {...item(1)} className={compact ? "text-balance text-[34px] font-semibold leading-[1.05] tracking-tight sm:text-6xl" : "text-balance text-[44px] font-semibold leading-[1.08] tracking-tight sm:text-7xl"}>
+      <motion.h1
+        {...item(1)}
+        className={compact ? "text-balance text-[34px] font-semibold leading-[1.05] tracking-tight sm:text-6xl" : "text-balance text-[44px] font-semibold leading-[1.08] tracking-tight sm:text-7xl"}
+      >
         {t.home.title1}
         <br />
         <span className="text-shimmer">{t.home.title2}</span>
       </motion.h1>
 
-      <motion.p {...item(2)} className={compact ? "mt-2 line-clamp-2 max-w-xl text-pretty text-[11px] leading-5 text-muted-foreground sm:mt-4 sm:text-base sm:leading-relaxed" : "mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"}>
+      <motion.p
+        {...item(2)}
+        className={
+          compact
+            ? "mt-2 line-clamp-2 max-w-xl text-pretty text-[11px] leading-5 text-muted-foreground sm:mt-4 sm:text-base sm:leading-relaxed"
+            : "mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg"
+        }
+      >
         {t.home.desc}
       </motion.p>
 
       <motion.div {...item(3)} className={compact ? "mt-3 flex flex-wrap items-center justify-center gap-2 sm:mt-6 sm:gap-3" : "mt-9 flex flex-wrap items-center justify-center gap-3"}>
-        <a
-          href="#products"
+        <Link
+          href={productsHref}
           className="group inline-flex h-9 items-center gap-1.5 rounded-full bg-foreground px-4 text-[11px] font-medium text-background shadow-lg shadow-foreground/10 transition hover:scale-[1.03] active:scale-[0.98] sm:h-12 sm:gap-2 sm:px-6 sm:text-sm"
         >
           {t.home.cta}
-          <ArrowDown className="size-4 transition-transform group-hover:translate-y-0.5" />
-        </a>
+          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+        </Link>
         <Link
           href={ordersHref}
           className="glass inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[11px] font-medium transition hover:scale-[1.03] active:scale-[0.98] sm:h-12 sm:gap-2 sm:px-6 sm:text-sm"

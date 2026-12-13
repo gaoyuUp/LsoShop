@@ -52,82 +52,72 @@ export function SiteHeader({
     {
       href: productsHref,
       label: t.nav.products,
-      active: pathname === "/" || pathname.startsWith("/products/") || pathname.startsWith("/r/"),
+      active: pathname === "/products" || pathname.startsWith("/products/") || pathname.startsWith("/r/"),
     },
     { href: ordersHref, label: t.nav.orders, active: pathname.startsWith("/orders") || pathname.startsWith("/order/") },
   ];
 
   return (
     <>
-    <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
-      <div
-        className={cn(
-          "mx-auto flex h-14 items-center justify-between gap-2 rounded-2xl px-2.5 transition-all duration-500 ease-out sm:px-4 motion-reduce:transition-none",
-          scrolled ? "glass-strong" : "border border-transparent",
-          compact ? "max-w-6xl" : "max-w-[1120px]",
-        )}
-      >
-        <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
-          <Link href={effectiveHomeHref} className="min-w-0 rounded-xl outline-offset-4">
-            <Wordmark name={siteName} logoUrl={logoUrl} />
-          </Link>
-          <Link
-            href={radarHref}
-            className={cn(
-              "ml-2 hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[13px] transition-colors sm:ml-3 md:inline-flex",
-              pathname.startsWith("/radar")
-                ? "border-brand/25 bg-brand/[0.09] font-medium text-brand"
-                : "border-foreground/[0.08] text-muted-foreground hover:border-brand/25 hover:text-brand",
-            )}
-          >
-            <Radar className="size-3.5" />
-            AI雷达
-          </Link>
-        </div>
-
-        <nav className="flex min-w-0 items-center gap-0.5 sm:gap-1">
-          <div className="hidden items-center gap-0.5 md:flex md:gap-1">
-            {links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className={cn(
-                  "relative whitespace-nowrap rounded-full px-2 py-1.5 text-sm transition-colors sm:px-3.5",
-                  l.active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {l.active && (
-                  <span aria-hidden className="absolute inset-0 -z-10 rounded-full bg-foreground/[0.07]" />
-                )}
-                {l.label}
-              </Link>
-            ))}
-            {agent && (
-              <Link
-                href="/promote"
-                title="进入推广中心"
-                className="ml-1 hidden h-8 items-center gap-1 rounded-full border border-brand/20 bg-brand/[0.06] px-2.5 text-[12px] font-medium text-brand transition hover:bg-brand/10 md:inline-flex"
-              >
-                <Sparkles className="size-3.5" />
-                推广
-              </Link>
-            )}
+      <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
+        <div
+          className={cn(
+            "mx-auto flex h-14 items-center justify-between gap-2 rounded-2xl px-2.5 transition-all duration-500 ease-out sm:px-4 motion-reduce:transition-none",
+            scrolled ? "glass-strong" : "border border-transparent",
+            compact ? "max-w-6xl" : "max-w-[1120px]",
+          )}
+        >
+          <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+            <Link href={effectiveHomeHref} className="min-w-0 rounded-xl outline-offset-4">
+              <Wordmark name={siteName} logoUrl={logoUrl} />
+            </Link>
+            <Link
+              href={radarHref}
+              className={cn(
+                "ml-2 hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[13px] transition-colors sm:ml-3 md:inline-flex",
+                pathname.startsWith("/radar") ? "border-brand/25 bg-brand/[0.09] font-medium text-brand" : "border-foreground/[0.08] text-muted-foreground hover:border-brand/25 hover:text-brand",
+              )}
+            >
+              <Radar className="size-3.5" />
+              AI雷达
+            </Link>
           </div>
-          <SupportMenu support={support} />
-          <span className="mx-1 h-5 w-px bg-border" />
-          <PixelThemeToggle />
-          {agent && <AgentAccountMenu agent={agent} className="ml-1 hidden md:inline-flex" />}
-          {agent && <AgentAccountMenu agent={agent} iconOnly className="ml-0.5 md:hidden" />}
-        </nav>
-      </div>
 
-    </header>
-    <MobileBottomNav
-      showPromote={Boolean(agent)}
-      productsHref={productsHref}
-      ordersHref={ordersHref}
-      radarHref={radarHref}
-    />
+          <nav className="flex min-w-0 items-center gap-0.5 sm:gap-1">
+            <div className="hidden items-center gap-0.5 md:flex md:gap-1">
+              {links.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className={cn(
+                    "relative whitespace-nowrap rounded-full px-2 py-1.5 text-sm transition-colors sm:px-3.5",
+                    l.active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {l.active && <span aria-hidden className="absolute inset-0 -z-10 rounded-full bg-foreground/[0.07]" />}
+                  {l.label}
+                </Link>
+              ))}
+              {agent && (
+                <Link
+                  href="/promote"
+                  title="进入推广中心"
+                  className="ml-1 hidden h-8 items-center gap-1 rounded-full border border-brand/20 bg-brand/[0.06] px-2.5 text-[12px] font-medium text-brand transition hover:bg-brand/10 md:inline-flex"
+                >
+                  <Sparkles className="size-3.5" />
+                  推广
+                </Link>
+              )}
+            </div>
+            <SupportMenu support={support} />
+            <span className="mx-1 h-5 w-px bg-border" />
+            <PixelThemeToggle />
+            {agent && <AgentAccountMenu agent={agent} className="ml-1 hidden md:inline-flex" />}
+            {agent && <AgentAccountMenu agent={agent} iconOnly className="ml-0.5 md:hidden" />}
+          </nav>
+        </div>
+      </header>
+      <MobileBottomNav showPromote={Boolean(agent)} productsHref={productsHref} ordersHref={ordersHref} radarHref={radarHref} />
     </>
   );
 }

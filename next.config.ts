@@ -1,17 +1,6 @@
 import type { NextConfig } from "next";
 
-const privateRoutes = [
-  "/admin",
-  "/admin/:path*",
-  "/join",
-  "/promote",
-  "/promote/:path*",
-  "/order",
-  "/order/:path*",
-  "/orders",
-  "/api",
-  "/api/:path*",
-];
+const privateRoutes = ["/admin", "/admin/:path*", "/join", "/promote", "/promote/:path*", "/order", "/order/:path*", "/orders", "/api", "/api/:path*"];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -29,8 +18,6 @@ const nextConfig: NextConfig = {
     return [
       // 旧商品地址永久跳转到更符合 SEO 的新路径
       { source: "/p/:slug", destination: "/products/:slug", statusCode: 301 },
-      // 商品父路径回到首页在售区，避免出现无意义的 404
-      { source: "/products", destination: "/#products", permanent: false },
     ];
   },
   async headers() {
