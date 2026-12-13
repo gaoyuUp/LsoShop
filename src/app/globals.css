@@ -665,3 +665,195 @@ html.theme-blob::view-transition-group(root) {
     animation: none;
   }
 }
+
+/* ---------------- 首屏加载遮罩（刷新时 Logo 描边画出来） ---------------- */
+.site-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.45s ease,
+    visibility 0.45s;
+  /* JS 没跑起来时的兜底：9 秒后自动消失，避免一直挡着页面 */
+  animation: site-loader-failsafe 0.4s ease 9s forwards;
+}
+.site-loader[data-done="true"] {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@keyframes site-loader-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.site-loader-glow {
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in oklab, var(--brand) 13%, transparent), transparent 70%);
+  filter: blur(16px);
+  animation: site-loader-glow 3.2s ease-in-out infinite;
+}
+@keyframes site-loader-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.site-loader-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Logo：一笔一笔把轮廓画出来，画完停一下再淡出重画 */
+.site-loader-logo {
+  width: 46px;
+  height: 46px;
+  color: var(--brand);
+  overflow: visible;
+}
+.site-loader-logo path {
+  stroke-dasharray: 300;
+  stroke-dashoffset: 300;
+  animation: site-loader-draw 2s cubic-bezier(0.5, 0, 0.4, 1) infinite;
+}
+.site-loader-logo circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  animation: site-loader-dot 2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+@keyframes site-loader-draw {
+  /* 38% × 2s = 0.76s 画完，正好落在遮罩最短展示时长之内，快刷新也不会只画一半 */
+  0% {
+    stroke-dashoffset: 300;
+    opacity: 1;
+  }
+  38% {
+    stroke-dashoffset: 0;
+  }
+  76% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes site-loader-dot {
+  0%,
+  36% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(1.16);
+  }
+  52%,
+  76% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* 后台配了自定义 logo 图片时退化成淡入淡出（图片没法描边） */
+.site-loader-img {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  object-fit: contain;
+  animation: site-loader-img 2s ease-in-out infinite;
+}
+@keyframes site-loader-img {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.site-loader-name {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+  animation: site-loader-name-in 0.6s ease 0.12s both;
+}
+@keyframes site-loader-name-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+.site-loader-track {
+  width: 74px;
+  height: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+}
+.site-loader-bar {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 999px;
+  background-image: linear-gradient(90deg, var(--brand), var(--brand-2));
+  animation: site-loader-bar 1.15s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes site-loader-bar {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: translateX(330%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-loader-glow,
+  .site-loader-logo path,
+  .site-loader-logo circle,
+  .site-loader-img,
+  .site-loader-name,
+  .site-loader-bar {
+    animation: none;
+  }
+  /* 关掉动画后必须停在「画完」的状态，否则 dashoffset 还是 300，logo 看不见 */
+  .site-loader-logo path {
+    stroke-dashoffset: 0;
+  }
+  .site-loader-logo circle {
+    transform: scale(1);
+  }
+  .site-loader-bar {
+    width: 100%;
+    opacity: 0.55;
+  }
+}

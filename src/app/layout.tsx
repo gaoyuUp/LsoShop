@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SiteLoader } from "@/components/site/site-loader";
 import { Toaster } from "@/components/ui/sonner";
 import { defaultLocale } from "@/i18n";
 import { I18nProvider } from "@/i18n/provider";
@@ -27,9 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
     category: "shopping",
     keywords: site.keywords,
     // 本地开发不收录；线上换成正式域名后自动允许搜索引擎收录
-    robots: isIndexable
-      ? { index: true, follow: true }
-      : { index: false, follow: false, nocache: true },
+    robots: isIndexable ? { index: true, follow: true } : { index: false, follow: false, nocache: true },
     icons: {
       icon: [{ url: site.iconUrl }],
       shortcut: [{ url: site.iconUrl }],
@@ -61,10 +60,12 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const site = await getSiteConfig();
   return (
     <html lang={defaultLocale} suppressHydrationWarning data-scroll-behavior="smooth" className={`${geistSans.variable} ${geistMono.variable} h-full`}>
       <body className="flex min-h-full flex-col">
+        <SiteLoader name={site.name} logoUrl={site.logoUrl} />
         <ThemeProvider>
           <I18nProvider locale={defaultLocale}>
             {children}
