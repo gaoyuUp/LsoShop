@@ -3,19 +3,22 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowLeft } from "lucide-react";
 import { RadarPostForm } from "@/components/admin/radar-post-form";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { createRadarPostAction } from "@/lib/actions/radar";
 import { getRadarTaxonomy } from "@/lib/radar";
 import { formatDateTimeInput } from "@/lib/format";
 
 export const metadata: Metadata = { title: "新增雷达动态" };
 
-export default async function NewRadarPostPage({ searchParams }: PageProps<"/admin/radar/new">) {
+export default async function NewRadarPostPage() {
   await connection();
-  const sp = await searchParams;
+  const flash = await readFlash();
   const { categories, authors } = await getRadarTaxonomy();
 
   return (
     <div className="space-y-4">
+      <FlashBanner flash={flash} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/admin/radar" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground transition hover:text-foreground">
@@ -25,10 +28,6 @@ export default async function NewRadarPostPage({ searchParams }: PageProps<"/adm
           <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">新增动态</h1>
         </div>
       </div>
-
-      {typeof sp.error === "string" && (
-        <p className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-3.5 py-2.5 text-[12px] text-rose-600 dark:text-rose-400">{sp.error}</p>
-      )}
 
       <RadarPostForm
         action={createRadarPostAction}

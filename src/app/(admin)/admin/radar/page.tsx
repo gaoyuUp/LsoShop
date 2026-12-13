@@ -3,6 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowUpRight, DownloadCloud, Star } from "lucide-react";
 import { FilterForm } from "@/components/admin/filter-form";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { Pagination } from "@/components/admin/pagination";
 import { RadarPostPreview } from "@/components/admin/radar-post-preview";
@@ -21,6 +23,7 @@ const STATUS_OPTIONS = [
 
 export default async function AdminRadarPage({ searchParams }: PageProps<"/admin/radar">) {
   await connection();
+  const flash = await readFlash();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q : "";
   const cat = Number(typeof sp.cat === "string" ? sp.cat : 0) || 0;
@@ -31,22 +34,7 @@ export default async function AdminRadarPage({ searchParams }: PageProps<"/admin
 
   return (
     <div className="space-y-3">
-      {sp.synced === "1" && (
-        <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-3.5 py-2.5 text-[12px] text-emerald-600 dark:text-emerald-400">
-          同步完成：新增 {sp.added ?? 0} 条动态、{sp.resets ?? 0} 条重置记录，更新 {sp.updated ?? 0} 条。
-        </p>
-      )}
-      {sp.skipped === "1" && (
-        <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-3.5 py-2.5 text-[12px] text-amber-600 dark:text-amber-400">
-          刚同步过，{sp.wait ?? 10} 分钟后可再试。同步间隔为 10 分钟，避免频繁请求上游。
-        </p>
-      )}
-      {(sp.deleted === "1" || sp.saved === "1" || sp.created === "1") && (
-        <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-3.5 py-2.5 text-[12px] text-emerald-600 dark:text-emerald-400">
-          {sp.deleted === "1" ? "动态已删除" : sp.created === "1" ? "动态已创建" : "已保存"}
-        </p>
-      )}
-      {typeof sp.error === "string" && <p className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-3.5 py-2.5 text-[12px] text-rose-600 dark:text-rose-400">{sp.error}</p>}
+      <FlashBanner flash={flash} />
 
       <section className="overflow-hidden rounded-2xl border border-foreground/[0.07] bg-background/70 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-foreground/[0.06] px-4 py-2.5 sm:px-5">

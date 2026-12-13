@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Inbox, Plus, Search, ShoppingBag, Ticket, Trash2, Users } from "lucide-react";
 import { CopyButton } from "@/components/agent/copy-button";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { AgentLoginLogsDialog } from "@/components/admin/agent-login-logs-dialog";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { FilterForm } from "@/components/admin/filter-form";
@@ -37,6 +39,7 @@ const inviteStatus = (row: { status: string; expiresAt: Date | null }) => {
 };
 
 export default async function AdminAgentsPage({ searchParams }: PageProps<"/admin/agents">) {
+  const flash = await readFlash();
   await requireAdmin();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
@@ -57,6 +60,7 @@ export default async function AdminAgentsPage({ searchParams }: PageProps<"/admi
 
   return (
     <div className="space-y-5">
+      <FlashBanner flash={flash} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">代理管理</h1>
@@ -72,13 +76,6 @@ export default async function AdminAgentsPage({ searchParams }: PageProps<"/admi
           <span className="rounded-full border border-foreground/10 px-3 py-1 text-[11px] text-muted-foreground">邀请制 · 不开放注册</span>
         </div>
       </div>
-
-      {sp.error && <p className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-600 dark:text-rose-400">{String(sp.error)}</p>}
-      {sp.created === "1" && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">邀请码已创建，可以复制开通链接发给代理。</p>}
-      {sp.deletedInvite === "1" && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">未使用的邀请码已删除。</p>}
-      {sp.deletedAgent === "1" && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">代理账号已删除。</p>}
-      {sp.status === "1" && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">代理状态已更新。</p>}
-      {sp.disabled === "1" && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">邀请码已停用。</p>}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[

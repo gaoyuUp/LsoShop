@@ -1,7 +1,7 @@
 "use server";
 import { eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { flashRedirect } from "@/lib/flash";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth/admin";
 import type { ProductNote } from "@/db/schema";
@@ -48,10 +48,7 @@ function makeSlug(raw: string, name: string) {
       .slice(0, 64);
   return clean(raw) || clean(name) || `p-${Date.now().toString(36)}`;
 }
-function backTo(path: string, params: Record<string, string>): never {
-  const sp = new URLSearchParams(params);
-  redirect(`${path}?${sp.toString()}`);
-}
+
 function refreshStore(slug: string) {
   revalidatePath("/");
   revalidatePath(`/products/${slug}`);
@@ -89,48 +86,48 @@ function payload(fd: FormData) {
 export async function createProductAction(fd: FormData) {
   await requireAdmin();
   const data = payload(fd);
-  if (!data.name) backTo("/admin/products/new", { error: "请填写商品名称" });
-  if (data.isExpiring && data.validityDays <= 0) backTo("/admin/products/new", { error: "会员商品请填写大于 0 的有效期天数" });
-  if (!data.categoryId) backTo("/admin/products/new", { error: "请选择商品分类" });
+  if (!data.name) return await flashRedirect("/admin/products/new", "error", "请填写商品名称");
+  if (data.isExpiring && data.validityDays <= 0) return await flashRedirect("/admin/products/new", "error", "会员商品请填写大于 0 的有效期天数");
+  if (!data.categoryId) return await flashRedirect("/admin/products/new", "error", "请选择商品分类");
   const [category] = await db.select({ id: productCategories.id }).from(productCategories).where(eq(productCategories.id, data.categoryId));
-  if (!category) backTo("/admin/products/new", { error: "商品分类不存在，请重新选择" });
+  if (!category) return await flashRedirect("/admin/products/new", "error", "商品分类不存在，请重新选择");
 
   const [dup] = await db.select({ id: products.id }).from(products).where(eq(products.slug, data.slug));
-  if (dup) backTo("/admin/products/new", { error: `链接标识「${data.slug}」已被使用，请换一个` });
+  if (dup) return await flashRedirect("/admin/products/new", "error", `链接标识「${data.slug}」已被使用，请换一个`);
 
   let newId = 0;
   try {
     const [row] = await db.insert(products).values(data).$returningId();
     newId = row.id;
   } catch {
-    backTo("/admin/products/new", { error: "创建失败，请检查填写内容后重试" });
+    return await flashRedirect("/admin/products/new", "error", "创建失败，请检查填写内容后重试");
   }
 
   refreshStore(data.slug);
-  redirect(`/admin/products/${newId}?created=1`);
+  return await flashRedirect(`/admin/products/${newId}`, "ok", "商品已创建");
 }
 
 export async function updateProductAction(fd: FormData) {
   await requireAdmin();
   const id = int(fd, "id");
-  if (!id) backTo("/admin/products", { error: "参数错误" });
+  if (!id) return await flashRedirect("/admin/products", "error", "参数错误");
   const data = payload(fd);
-  if (!data.name) backTo(`/admin/products/${id}`, { error: "请填写商品名称" });
-  if (data.isExpiring && data.validityDays <= 0) backTo(`/admin/products/${id}`, { error: "会员商品请填写大于 0 的有效期天数" });
-  if (!data.categoryId) backTo(`/admin/products/${id}`, { error: "请选择商品分类" });
+  if (!data.name) return await flashRedirect(`/admin/products/${id}`, "error", "请填写商品名称");
+  if (data.isExpiring && data.validityDays <= 0) return await flashRedirect(`/admin/products/${id}`, "error", "会员商品请填写大于 0 的有效期天数");
+  if (!data.categoryId) return await flashRedirect(`/admin/products/${id}`, "error", "请选择商品分类");
   const [category] = await db.select({ id: productCategories.id }).from(productCategories).where(eq(productCategories.id, data.categoryId));
-  if (!category) backTo(`/admin/products/${id}`, { error: "商品分类不存在，请重新选择" });
+  if (!category) return await flashRedirect(`/admin/products/${id}`, "error", "商品分类不存在，请重新选择");
 
   const [old] = await db.select().from(products).where(eq(products.id, id));
-  if (!old) backTo("/admin/products", { error: "商品不存在" });
+  if (!old) return await flashRedirect("/admin/products", "error", "商品不存在");
 
   const [dup] = await db.select({ id: products.id }).from(products).where(eq(products.slug, data.slug));
-  if (dup && dup.id !== id) backTo(`/admin/products/${id}`, { error: `链接标识「${data.slug}」已被使用` });
+  if (dup && dup.id !== id) return await flashRedirect(`/admin/products/${id}`, "error", `链接标识「${data.slug}」已被使用`);
 
   await db.update(products).set(data).where(eq(products.id, id));
   refreshStore(data.slug);
   if (old.slug !== data.slug) revalidatePath(`/products/${old.slug}`);
-  redirect(`/admin/products/${id}?saved=1`);
+  return await flashRedirect(`/admin/products/${id}`, "ok", "商品已保存");
 }
 
 export async function toggleProductListedAction(fd: FormData) {
@@ -152,7 +149,7 @@ export async function deleteProductAction(fd: FormData) {
 
   const [used] = await db.select({ n: sql<number>`count(*)` }).from(orders).where(eq(orders.productId, id));
   if (Number(used?.n ?? 0) > 0) {
-    backTo(`/admin/products/${id}`, { error: "该商品已有订单记录，建议下架而不是删除" });
+    return await flashRedirect(`/admin/products/${id}`, "error", "该商品已有订单记录，建议下架而不是删除");
   }
 
   const variants = await db.select({ id: productVariants.id }).from(productVariants).where(eq(productVariants.productId, id));
@@ -169,7 +166,7 @@ export async function deleteProductAction(fd: FormData) {
   revalidatePath(`/products/${product.slug}`);
   revalidatePath("/admin/products");
   revalidatePath("/admin");
-  redirect("/admin/products?deleted=1");
+  return await flashRedirect("/admin/products", "ok", "商品已删除");
 }
 
 export async function duplicateProductAction(fd: FormData) {
@@ -226,5 +223,5 @@ export async function duplicateProductAction(fd: FormData) {
     );
   }
   refreshStore(slug);
-  redirect(`/admin/products/${row.id}?copied=1`);
+  return await flashRedirect(`/admin/products/${row.id}`, "ok", "商品已复制");
 }

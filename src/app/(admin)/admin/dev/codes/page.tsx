@@ -4,6 +4,8 @@ import { Mail, ShieldAlert } from "lucide-react";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { CodeAutoRefresh, CodeParser } from "@/components/admin/code-test-tools";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { CopyButton } from "@/components/admin/copy-button";
 import { FilterForm } from "@/components/admin/filter-form";
@@ -22,6 +24,7 @@ export const dynamic = "force-dynamic";
 const PURPOSE: Record<string, string> = { activate: "开通代理", login: "代理登录" };
 
 export default async function TestCodesPage({ searchParams }: PageProps<"/admin/dev/codes">) {
+  const flash = await readFlash();
   await requireAdmin();
   // 生产环境默认关闭；本地或显式设置 ALLOW_TEST_CODE_INBOX=1 才打开。
   if (process.env.NODE_ENV === "production" && process.env.ALLOW_TEST_CODE_INBOX !== "1") notFound();
@@ -39,6 +42,7 @@ export default async function TestCodesPage({ searchParams }: PageProps<"/admin/
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
+      <FlashBanner flash={flash} />
       <CodeAutoRefresh />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -52,8 +56,6 @@ export default async function TestCodesPage({ searchParams }: PageProps<"/admin/
           <input name="email" defaultValue={email} placeholder="按邮箱筛选" className="h-9 w-52 rounded-lg border border-foreground/10 bg-background px-3 text-xs outline-none" />
         </FilterForm>
       </div>
-
-      {sp.cleared === "1" && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">验证码记录已清空。</p>}
 
       {latest && (
         <section className="rounded-[24px] border border-emerald-500/20 bg-emerald-500/[0.055] p-5">

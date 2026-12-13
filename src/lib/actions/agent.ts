@@ -2,6 +2,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { flashRedirect } from "@/lib/flash";
 import { db, schema } from "@/db";
 import {
   AffiliateError,
@@ -27,9 +28,7 @@ function yuanToCents(value: string) {
   return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
 }
 
-function back(path: string, params: Record<string, string> = {}): never {
-  redirect(`${path}${Object.keys(params).length ? `?${new URLSearchParams(params)}` : ""}`);
-}
+
 
 export async function saveAgentPricingAction(fd: FormData) {
   const agent = await requireAffiliate();
@@ -38,7 +37,7 @@ export async function saveAgentPricingAction(fd: FormData) {
 
   if (priceCodeId) {
     const code = await getAgentPriceCode(agent.id, priceCodeId);
-    if (!code) back("/promote/pricing", { error: "价位码不存在" });
+    if (!code) return await flashRedirect("/promote/pricing", "error", "价位码不存在");
   }
 
   const entries: { variantId: number; priceCents: number }[] = [];
@@ -52,7 +51,7 @@ export async function saveAgentPricingAction(fd: FormData) {
   try {
     await saveAgentPricing(agent.id, priceCodeId, entries);
   } catch (e) {
-    if (e instanceof AffiliateError) back(`/promote/pricing${priceCodeId ? `?pc=${priceCodeId}` : "?pc=0"}`, { error: e.message });
+    if (e instanceof AffiliateError) return await flashRedirect(`/promote/pricing${priceCodeId ? `?pc=${priceCodeId}` : "?pc=0"}`, "error", e.message);
     throw e;
   }
 
@@ -61,7 +60,7 @@ export async function saveAgentPricingAction(fd: FormData) {
   revalidatePath("/", "layout");
   revalidatePath(`/r/${agent.code}`);
   revalidatePath("/");
-  back(`/promote/pricing?pc=${priceCodeId ?? 0}&saved=1`, {});
+  return await flashRedirect(`/promote/pricing?pc=${priceCodeId ?? 0}`, "ok", "价位码已保存");
 }
 
 export async function saveAgentContactAction(fd: FormData) {
@@ -81,7 +80,7 @@ export async function saveAgentContactAction(fd: FormData) {
   revalidatePath("/", "layout");
   revalidatePath("/");
   revalidatePath(`/r/${agent.code}`);
-  redirect("/promote/contact?saved=1");
+  return await flashRedirect("/promote/contact", "ok", "联系方式已保存，概览第一步已自动完成");
 }
 
 export async function createPriceCodeAction(fd: FormData) {
@@ -92,12 +91,12 @@ export async function createPriceCodeAction(fd: FormData) {
   try {
     id = await createPriceCode(agent.id, name, copyCurrent);
   } catch (e) {
-    if (e instanceof AffiliateError) back("/promote/pricing", { error: e.message });
+    if (e instanceof AffiliateError) return await flashRedirect("/promote/pricing", "error", e.message);
     throw e;
   }
   revalidatePath("/promote/pricing");
   revalidatePath("/", "layout");
-  redirect(`/promote/pricing?pc=${id}&created=1`);
+  return await flashRedirect(`/promote/pricing?pc=${id}`, "ok", "价位码已创建");
 }
 
 export async function deletePriceCodeAction(fd: FormData) {
@@ -106,13 +105,13 @@ export async function deletePriceCodeAction(fd: FormData) {
   try {
     if (Number.isFinite(id) && id > 0) await deletePriceCode(agent.id, id);
   } catch (e) {
-    if (e instanceof AffiliateError) back("/promote/pricing", { error: e.message });
+    if (e instanceof AffiliateError) return await flashRedirect("/promote/pricing", "error", e.message);
     throw e;
   }
   revalidatePath("/promote/pricing");
   revalidatePath("/", "layout");
   revalidatePath(`/r/${agent.code}`);
-  redirect("/promote/pricing?deleted=1");
+  return await flashRedirect("/promote/pricing", "ok", "价位码已删除");
 }
 
 export async function togglePriceCodeAction(fd: FormData) {
@@ -136,7 +135,7 @@ export async function updateCustomerRemarkAction(fd: FormData) {
     await updateBindingRemark(agent.id, id, text(fd, "remark", 200));
   }
   revalidatePath("/promote/customers");
-  redirect("/promote/customers?saved=1");
+  return await flashRedirect("/promote/customers", "ok", "客户备注已保存");
 }
 
 export async function requestWithdrawalAction(fd: FormData) {
@@ -148,12 +147,12 @@ export async function requestWithdrawalAction(fd: FormData) {
       payeeName: text(fd, "payeeName", 60),
     });
   } catch (e) {
-    if (e instanceof AffiliateError) back("/promote/withdrawals", { error: e.message });
+    if (e instanceof AffiliateError) return await flashRedirect("/promote/withdrawals", "error", e.message);
     throw e;
   }
   revalidatePath("/promote/withdrawals");
   revalidatePath("/promote");
-  redirect("/promote/withdrawals?requested=1");
+  return await flashRedirect("/promote/withdrawals", "ok", "提现申请已提交，等待审核");
 }
 
 export async function cancelWithdrawalAction(fd: FormData) {
@@ -162,10 +161,10 @@ export async function cancelWithdrawalAction(fd: FormData) {
   try {
     if (Number.isFinite(id) && id > 0) await cancelWithdrawal(agent.id, id);
   } catch (e) {
-    if (e instanceof AffiliateError) back("/promote/withdrawals", { error: e.message });
+    if (e instanceof AffiliateError) return await flashRedirect("/promote/withdrawals", "error", e.message);
     throw e;
   }
   revalidatePath("/promote/withdrawals");
   revalidatePath("/promote");
-  redirect("/promote/withdrawals?canceled=1");
+  return await flashRedirect("/promote/withdrawals", "ok", "提现申请已取消");
 }

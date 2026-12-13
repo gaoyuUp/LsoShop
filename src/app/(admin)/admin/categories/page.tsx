@@ -3,6 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowRight, Boxes, FolderTree, Plus, Save, Tags, TriangleAlert } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { Pagination } from "@/components/admin/pagination";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { createCategoryAction, deleteCategoryAction, updateCategoryAction } from "@/lib/actions/categories";
@@ -21,31 +23,15 @@ const CATEGORY_TONES = [
 
 export default async function AdminCategoriesPage({ searchParams }: PageProps<"/admin/categories">) {
   await connection();
+  const flash = await readFlash();
   const sp = await searchParams;
-  const saved = sp.saved === "1";
-  const deleted = sp.deleted === "1";
-  const error = typeof sp.error === "string" ? sp.error : "";
   const page = Math.max(1, Number(sp.page) || 1);
   const list = await listCategoriesWithCounts({ page, pageSize: 20 });
   const { rows: categories, total, productTotal, maxSort } = list;
 
   return (
     <div className="space-y-4">
-      {saved && (
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400">
-          分类已保存，商品归属已同步
-        </div>
-      )}
-      {deleted && (
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400">
-          分类已删除
-        </div>
-      )}
-      {error && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-4 py-3 text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </div>
-      )}
+      <FlashBanner flash={flash} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4 text-xs text-muted-foreground">

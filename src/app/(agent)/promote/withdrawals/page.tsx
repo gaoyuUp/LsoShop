@@ -1,5 +1,7 @@
 import { AtSign, CheckCircle2, Clock3, UserRound, Wallet, XCircle } from "lucide-react";
 import { AgentField, AgentIconInput } from "@/components/agent/form-ui";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { cancelWithdrawalAction, requestWithdrawalAction } from "@/lib/actions/agent";
 import { agentBalance, agentPendingWithdrawal, agentWithdrawals, getPromoSettings } from "@/lib/affiliate";
 import { requireAffiliate } from "@/lib/auth/affiliate-server";
@@ -13,9 +15,9 @@ const STATUS: Record<string, { label: string; tone: string; icon: typeof Clock3 
   canceled: { label: "已撤回", tone: "bg-black/[0.05] text-muted-foreground dark:bg-white/[0.08]", icon: XCircle },
 };
 
-export default async function AgentWithdrawalsPage({ searchParams }: PageProps<"/promote/withdrawals">) {
+export default async function AgentWithdrawalsPage() {
+  const flash = await readFlash();
   const agent = await requireAffiliate();
-  const sp = await searchParams;
   const [balance, pending, rows, settings] = await Promise.all([
     agentBalance(agent.id),
     agentPendingWithdrawal(agent.id),
@@ -25,14 +27,12 @@ export default async function AgentWithdrawalsPage({ searchParams }: PageProps<"
   const disabledReason = pending ? "有一笔提现申请正在处理中" : balance.availableCents < settings.minWithdrawCents ? `可提现金额不足 ¥${formatPrice(settings.minWithdrawCents)}` : "";
   return (
     <div className="space-y-5">
+      <FlashBanner flash={flash} />
       <div>
         <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Withdrawals</div>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">提现</h1>
         <p className="mt-1 text-[13px] text-muted-foreground">满 ¥{formatPrice(settings.minWithdrawCents)} 可申请，后台审核后通过支付宝人工转账。</p>
       </div>
-
-      {sp.error && <p className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-600 dark:text-rose-400">{String(sp.error)}</p>}
-      {sp.requested === "1" && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">提现申请已提交，等待后台审核。</p>}
 
       <section className="grid gap-3 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.08] dark:bg-white/[0.04]">

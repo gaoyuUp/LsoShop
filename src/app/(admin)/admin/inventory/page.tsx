@@ -14,6 +14,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { FilterForm } from "@/components/admin/filter-form";
 import { InventoryStatusBadge } from "@/components/admin/badges";
 import { InventoryImport } from "@/components/admin/inventory-import";
@@ -33,6 +35,7 @@ const STATUS_OPTIONS = [
 
 export default async function InventoryPage({ searchParams }: PageProps<"/admin/inventory">) {
   await connection();
+  const flash = await readFlash();
   const sp = await searchParams;
   const variantIdRaw = typeof sp.variantId === "string" ? sp.variantId : "";
   const variantId = variantIdRaw ? Number(variantIdRaw) || undefined : undefined;
@@ -46,11 +49,6 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
   ]);
   const selected = variantId ? options.find((o) => o.id === variantId) : undefined;
   const variantStock = variantId ? await getVariantStock(variantId) : null;
-
-  const added = typeof sp.added === "string" ? sp.added : "";
-  const deleted = sp.deleted === "1";
-  const cleared = typeof sp.cleared === "string" ? sp.cleared : "";
-  const error = typeof sp.error === "string" ? sp.error : "";
 
   const qs = (p: number) => {
     const q = new URLSearchParams();
@@ -70,26 +68,7 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
 
   return (
     <div className="space-y-4">
-      {added && (
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400">
-          成功导入 {added} 份库存
-        </div>
-      )}
-      {deleted && (
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400">
-          库存已删除
-        </div>
-      )}
-      {cleared && (
-        <div className="rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-600 dark:text-amber-400">
-          已清空 {cleared} 份可售库存
-        </div>
-      )}
-      {error && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-4 py-3 text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </div>
-      )}
+      <FlashBanner flash={flash} />
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {cards.map((c) => (

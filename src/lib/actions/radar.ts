@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { flashRedirect } from "@/lib/flash";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth/admin";
 import { getCodexSyncAt, getLastSyncAt, syncRadar, SYNC_COOLDOWN_MS } from "@/lib/radar-sync";
@@ -29,10 +29,7 @@ function date(fd: FormData, key: string) {
   const d = new Date(`${normalized}+08:00`);
   return Number.isNaN(d.getTime()) ? null : d;
 }
-function backTo(path: string, params: Record<string, string>): never {
-  const sp = new URLSearchParams(params);
-  redirect(`${path}?${sp.toString()}`);
-}
+
 function refresh() {
   revalidatePath("/radar");
   revalidatePath("/radar/codex");
@@ -76,10 +73,10 @@ function postPayload(fd: FormData) {
 export async function createRadarPostAction(fd: FormData) {
   await requireAdmin();
   const data = postPayload(fd);
-  if (!data.title) backTo("/admin/radar/new", { error: "请填写标题" });
-  if (!data.authorId) backTo("/admin/radar/new", { error: "请选择发布账号" });
-  if (!data.categoryId) backTo("/admin/radar/new", { error: "请选择厂商分类" });
-  if (!data.publishedAt) backTo("/admin/radar/new", { error: "请填写发布时间" });
+  if (!data.title) return await flashRedirect("/admin/radar/new", "error", "请填写标题");
+  if (!data.authorId) return await flashRedirect("/admin/radar/new", "error", "请选择发布账号");
+  if (!data.categoryId) return await flashRedirect("/admin/radar/new", "error", "请选择厂商分类");
+  if (!data.publishedAt) return await flashRedirect("/admin/radar/new", "error", "请填写发布时间");
 
   const [row] = await db
     .insert(radarPosts)
@@ -90,18 +87,18 @@ export async function createRadarPostAction(fd: FormData) {
     })
     .$returningId();
   refresh();
-  redirect(`/admin/radar/${row.id}?created=1`);
+  return await flashRedirect(`/admin/radar/${row.id}`, "ok", "动态已创建");
 }
 
 export async function updateRadarPostAction(fd: FormData) {
   await requireAdmin();
   const id = int(fd, "id");
-  if (!id) backTo("/admin/radar", { error: "参数错误" });
+  if (!id) return await flashRedirect("/admin/radar", "error", "参数错误");
   const data = postPayload(fd);
-  if (!data.title) backTo(`/admin/radar/${id}`, { error: "请填写标题" });
-  if (!data.authorId) backTo(`/admin/radar/${id}`, { error: "请选择发布账号" });
-  if (!data.categoryId) backTo(`/admin/radar/${id}`, { error: "请选择厂商分类" });
-  if (!data.publishedAt) backTo(`/admin/radar/${id}`, { error: "请填写发布时间" });
+  if (!data.title) return await flashRedirect(`/admin/radar/${id}`, "error", "请填写标题");
+  if (!data.authorId) return await flashRedirect(`/admin/radar/${id}`, "error", "请选择发布账号");
+  if (!data.categoryId) return await flashRedirect(`/admin/radar/${id}`, "error", "请选择厂商分类");
+  if (!data.publishedAt) return await flashRedirect(`/admin/radar/${id}`, "error", "请填写发布时间");
 
   // 后台只改首图：首图没变就保留同步进来的多图数组，别把多图压成一张
   const [existing] = await db.select({ mediaUrl: radarPosts.mediaUrl, mediaItems: radarPosts.mediaItems }).from(radarPosts).where(eq(radarPosts.id, id)).limit(1);
@@ -113,7 +110,7 @@ export async function updateRadarPostAction(fd: FormData) {
     .set({ ...data, mediaItems, publishedAt: data.publishedAt! })
     .where(eq(radarPosts.id, id));
   refresh();
-  redirect(`/admin/radar/${id}?saved=1`);
+  return await flashRedirect(`/admin/radar/${id}`, "ok", "动态已保存");
 }
 
 export async function deleteRadarPostAction(fd: FormData) {
@@ -122,7 +119,7 @@ export async function deleteRadarPostAction(fd: FormData) {
   if (!id) return;
   await db.delete(radarPosts).where(eq(radarPosts.id, id));
   refresh();
-  redirect("/admin/radar?deleted=1");
+  return await flashRedirect("/admin/radar", "ok", "动态已删除");
 }
 
 /* ---------------------------- 重置记录 ---------------------------- */
@@ -140,15 +137,15 @@ function resetPayload(fd: FormData) {
 export async function updateCodexResetAction(fd: FormData) {
   await requireAdmin();
   const id = int(fd, "id");
-  if (!id) backTo("/admin/radar/codex", { error: "参数错误" });
+  if (!id) return await flashRedirect("/admin/radar/codex", "error", "参数错误");
   const data = resetPayload(fd);
-  if (!data.announcedAt) backTo(`/admin/radar/codex/${id}`, { error: "请选择公告时间" });
+  if (!data.announcedAt) return await flashRedirect(`/admin/radar/codex/${id}`, "error", "请选择公告时间");
   await db
     .update(codexResets)
     .set({ ...data, announcedAt: data.announcedAt! })
     .where(eq(codexResets.id, id));
   refresh();
-  redirect(`/admin/radar/codex/${id}?saved=1`);
+  return await flashRedirect(`/admin/radar/codex/${id}`, "ok", "Codex 重置记录已保存");
 }
 
 export async function deleteCodexResetAction(fd: FormData) {
@@ -157,7 +154,7 @@ export async function deleteCodexResetAction(fd: FormData) {
   if (!id) return;
   await db.delete(codexResets).where(eq(codexResets.id, id));
   refresh();
-  redirect("/admin/radar/codex?deleted=1");
+  return await flashRedirect("/admin/radar/codex", "ok", "Codex 重置记录已删除");
 }
 
 /* ---------------------------- 分类管理 ---------------------------- */
@@ -191,16 +188,11 @@ export async function syncRadarAction() {
   if (fresh(lastPosts) && fresh(lastCodex)) {
     const elapsed = Math.max(Date.now() - (lastPosts?.getTime() ?? 0), Date.now() - (lastCodex?.getTime() ?? 0));
     const waitMin = Math.ceil((SYNC_COOLDOWN_MS - elapsed) / 60_000);
-    backTo("/admin/radar", { skipped: "1", wait: String(Math.max(1, waitMin)) });
+    return await flashRedirect("/admin/radar", "warn", `距上次同步不到 10 分钟，请 ${Math.max(1, waitMin)} 分钟后再试`);
   }
 
   const result = await syncRadar();
   refresh();
-  if (!result.ok) backTo("/admin/radar", { error: result.message });
-  backTo("/admin/radar", {
-    synced: "1",
-    added: String(result.postsAdded),
-    updated: String(result.postsUpdated),
-    resets: String(result.resetsAdded),
-  });
+  if (!result.ok) return await flashRedirect("/admin/radar", "error", result.message);
+  return await flashRedirect("/admin/radar", "ok", `同步完成：新增 ${result.postsAdded} 条，更新 ${result.postsUpdated} 条，重置 ${result.resetsAdded} 条`);
 }

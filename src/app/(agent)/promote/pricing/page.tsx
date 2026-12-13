@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BadgePercent, Check, Plus, Trash2 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { CopyButton } from "@/components/agent/copy-button";
 import { PricingProductList, type PricingVariantView } from "@/components/agent/pricing-product";
 import {
@@ -18,6 +20,7 @@ const CODE_COLORS = ["#8f83d8", "#5f9e8b", "#c39a63", "#c0849a", "#759ab8", "#b7
 const codeColor = (id: number) => CODE_COLORS[Math.abs(id) % CODE_COLORS.length];
 
 export default async function AgentPricingPage({ searchParams }: PageProps<"/promote/pricing">) {
+  const flash = await readFlash();
   const agent = await requireAffiliate();
   const sp = await searchParams;
   const pcId = Number(sp.pc);
@@ -34,10 +37,6 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
   const categories = [...new Map(shop.products.map((p) => [p.categoryId, { id: p.categoryId, name: p.categoryName, sort: p.categorySort }])).values()].sort((a, b) => a.sort - b.sort || a.id - b.id);
   const products = cat > 0 ? shop.products.filter((p) => p.categoryId === cat) : shop.products;
   const priceCodeId = selectedCode?.id ?? 0;
-  const saved = sp.saved === "1";
-  const created = sp.created === "1";
-  const deleted = sp.deleted === "1";
-  const error = typeof sp.error === "string" ? sp.error : "";
   const linkBase = absoluteUrl(`/r/${agent.code}`);
   const atLimit = priceCodes.length >= settings.maxPriceCodes;
   const editingName = selectedCode?.name || "代理主价格";
@@ -67,6 +66,7 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
 
   return (
     <div className="space-y-5">
+      <FlashBanner flash={flash} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Pricing</div>
@@ -77,10 +77,6 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
           当前正在编辑：<span className="font-medium text-foreground">{editingName}</span>
         </div>
       </div>
-
-      {error && <p className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-600 dark:text-rose-400">{error}</p>}
-      {created && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">价位码已创建，现在可以设置它自己的客户价。</p>}
-      {deleted && <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-600 dark:text-emerald-400">价位码已删除，已产生订单的价格快照不受影响。</p>}
 
       <section className="rounded-[24px] border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.04] sm:p-5">
         <div>
@@ -186,7 +182,7 @@ export default async function AgentPricingPage({ searchParams }: PageProps<"/pro
           <Link scroll={false} href={`/promote/pricing?pc=${priceCodeId}`} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px]", !cat ? "bg-foreground text-background" : "text-muted-foreground")}>全部分类</Link>
           {categories.map((c) => <Link key={c.id} scroll={false} href={`/promote/pricing?pc=${priceCodeId}&cat=${c.id}`} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px]", cat === c.id ? "bg-foreground text-background" : "text-muted-foreground")}>{c.name}</Link>)}
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-muted-foreground"><span>佣金比例 {settings.commissionRate}%</span>{saved && <span className="text-emerald-600 dark:text-emerald-400">已保存</span>}</div>
+        <div className="flex items-center gap-3 text-[11px] text-muted-foreground"><span>佣金比例 {settings.commissionRate}%</span></div>
       </div>
 
       <form action={saveAgentPricingAction} className="space-y-3">

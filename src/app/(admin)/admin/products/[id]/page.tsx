@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, Copy, ExternalLink, ShoppingBag, Trash2 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { ProductForm } from "@/components/admin/product-form";
 import { VariantsEditor } from "@/components/admin/variants-editor";
 import { deleteProductAction, duplicateProductAction, updateProductAction } from "@/lib/actions/products";
@@ -11,27 +13,16 @@ import { getAdminProduct, listCategoryOptions } from "@/lib/admin-data";
 
 export const metadata: Metadata = { title: "编辑商品" };
 
-const NOTICES: Record<string, { text: string; tone: "ok" | "warn" | "error" }> = {
-  saved: { text: "商品信息已保存，前台已同步更新", tone: "ok" },
-  created: { text: "商品创建成功。请继续添加规格与库存", tone: "ok" },
-  copied: { text: "已复制商品（默认下架），请修改名称与链接标识后上架", tone: "ok" },
-  varSaved: { text: "规格已保存", tone: "ok" },
-};
-
-export default async function EditProductPage({ params, searchParams }: PageProps<"/admin/products/[id]">) {
+export default async function EditProductPage({ params }: PageProps<"/admin/products/[id]">) {
   await connection();
+  const flash = await readFlash();
   const { id } = await params;
   const [product, categories] = await Promise.all([getAdminProduct(Number(id)), listCategoryOptions()]);
   if (!product) notFound();
-  const sp = await searchParams;
-
-  const error = typeof sp.error === "string" ? sp.error : "";
-  const varError = typeof sp.varError === "string" ? sp.varError : "";
-  const noticeKey = ["saved", "created", "copied", "varSaved"].find((k) => sp[k] === "1");
-  const notice = noticeKey ? NOTICES[noticeKey] : null;
 
   return (
     <div className="space-y-4">
+      <FlashBanner flash={flash} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/admin/products"
@@ -54,28 +45,6 @@ export default async function EditProductPage({ params, searchParams }: PageProp
           </Link>
         </div>
       </div>
-
-      {notice && (
-        <div
-          className={
-            notice.tone === "ok"
-              ? "rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400"
-              : "rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-600 dark:text-amber-400"
-          }
-        >
-          {notice.text}
-        </div>
-      )}
-      {error && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-4 py-3 text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </div>
-      )}
-      {varError && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-4 py-3 text-xs text-rose-600 dark:text-rose-400">
-          {varError}
-        </div>
-      )}
 
       <ProductForm
         action={updateProductAction}

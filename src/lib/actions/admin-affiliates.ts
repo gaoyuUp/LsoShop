@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { flashRedirect } from "@/lib/flash";
 import { requireAdmin } from "@/lib/auth/admin";
 import { db, schema } from "@/db";
 import {
@@ -14,9 +14,7 @@ import {
   toggleAffiliateStatus,
 } from "@/lib/affiliate";
 
-function back(path: string, params: Record<string, string> = {}): never {
-  redirect(`${path}${Object.keys(params).length ? `?${new URLSearchParams(params)}` : ""}`);
-}
+
 
 export async function createInviteAction(fd: FormData) {
   await requireAdmin();
@@ -24,7 +22,7 @@ export async function createInviteAction(fd: FormData) {
   const settings = await getPromoSettings();
   await createInvite(remark, settings.inviteTtlDays);
   revalidatePath("/admin/agents");
-  back("/admin/agents", { created: "1" });
+  return await flashRedirect("/admin/agents", "ok", "邀请码已创建");
 }
 
 export async function disableInviteAction(fd: FormData) {
@@ -32,14 +30,14 @@ export async function disableInviteAction(fd: FormData) {
   const id = Number(fd.get("id"));
   if (Number.isFinite(id) && id > 0) await disableInvite(id);
   revalidatePath("/admin/agents");
-  back("/admin/agents", { disabled: "1" });
+  return await flashRedirect("/admin/agents", "ok", "邀请码已停用");
 }
 
 export async function clearTestCodesAction() {
   await requireAdmin();
   await db.delete(schema.affiliateEmailCodes);
   revalidatePath("/admin/dev/codes");
-  redirect("/admin/dev/codes?cleared=1");
+  return await flashRedirect("/admin/dev/codes", "ok", "测试验证码已清空");
 }
 
 export async function deleteInviteAction(fd: FormData) {
@@ -48,11 +46,11 @@ export async function deleteInviteAction(fd: FormData) {
   try {
     if (Number.isFinite(id) && id > 0) await deleteInvite(id);
   } catch (e) {
-    if (e instanceof AffiliateError) back("/admin/agents", { error: e.message });
+    if (e instanceof AffiliateError) return await flashRedirect("/admin/agents", "error", e.message);
     throw e;
   }
   revalidatePath("/admin/agents");
-  back("/admin/agents", { deletedInvite: "1" });
+  return await flashRedirect("/admin/agents", "ok", "邀请码已删除");
 }
 
 export async function deleteAffiliateAction(fd: FormData) {
@@ -62,11 +60,11 @@ export async function deleteAffiliateAction(fd: FormData) {
     if (!Number.isFinite(id) || id <= 0) throw new AffiliateError("代理参数不正确");
     await deleteAffiliateAccount(id);
   } catch (e) {
-    if (e instanceof AffiliateError) back("/admin/agents", { error: e.message });
+    if (e instanceof AffiliateError) return await flashRedirect("/admin/agents", "error", e.message);
     throw e;
   }
   revalidatePath("/admin/agents");
-  back("/admin/agents", { deletedAgent: "1" });
+  return await flashRedirect("/admin/agents", "ok", "代理已删除");
 }
 
 export async function toggleAffiliateAction(fd: FormData) {
@@ -77,7 +75,7 @@ export async function toggleAffiliateAction(fd: FormData) {
   if (Number.isFinite(id) && id > 0) await toggleAffiliateStatus(id, status);
   revalidatePath("/admin/agents");
   if (Number.isFinite(id) && id > 0) revalidatePath(`/admin/agents/${id}`);
-  back(fromList ? "/admin/agents" : `/admin/agents${id ? `/${id}` : ""}`, { status: "1" });
+  return await flashRedirect(fromList ? "/admin/agents" : `/admin/agents${id ? `/${id}` : ""}`, "ok", "代理状态已更新");
 }
 
 export async function processWithdrawalAction(fd: FormData) {
@@ -86,16 +84,16 @@ export async function processWithdrawalAction(fd: FormData) {
   const action = String(fd.get("action") ?? "");
   const note = String(fd.get("note") ?? "").trim().slice(0, 300);
   if (!Number.isFinite(id) || id <= 0 || (action !== "paid" && action !== "rejected")) {
-    back("/admin/withdrawals", { error: "参数不正确" });
+    return await flashRedirect("/admin/withdrawals", "error", "参数不正确");
   }
   try {
     await processWithdrawal(id, action, note);
   } catch (e) {
-    if (e instanceof AffiliateError) back("/admin/withdrawals", { error: e.message });
+    if (e instanceof AffiliateError) return await flashRedirect("/admin/withdrawals", "error", e.message);
     throw e;
   }
   revalidatePath("/admin/withdrawals");
   revalidatePath("/admin/agents");
   revalidatePath("/promote/withdrawals");
-  back("/admin/withdrawals", { processed: action });
+  return await flashRedirect("/admin/withdrawals", "ok", action === "paid" ? "已标记为已打款" : "已驳回该提现申请");
 }

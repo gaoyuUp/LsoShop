@@ -16,6 +16,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { Pagination } from "@/components/admin/pagination";
 import {
   deleteProductAction,
@@ -32,25 +34,15 @@ export default async function AdminProductsPage({
   searchParams,
 }: PageProps<"/admin/products">) {
   await connection();
+  const flash = await readFlash();
   const sp = await searchParams;
-  const error = typeof sp.error === "string" ? sp.error : "";
-  const deleted = sp.deleted === "1";
   const page = Math.max(1, Number(sp.page) || 1);
   const list = await listAdminProducts({ page, pageSize: 20 });
   const { rows: products, total, summary } = list;
 
   return (
     <div className="space-y-5">
-      {error && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-4 py-3 text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </div>
-      )}
-      {deleted && (
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400">
-          商品已删除
-        </div>
-      )}
+      <FlashBanner flash={flash} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4 text-xs text-muted-foreground">

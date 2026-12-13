@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CalendarClock, PencilLine, Search, Users } from "lucide-react";
 import { updateCustomerRemarkAction } from "@/lib/actions/agent";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { agentFieldClass } from "@/components/agent/form-ui";
 import { listAgentCustomers } from "@/lib/affiliate";
 import { requireAffiliate } from "@/lib/auth/affiliate-server";
@@ -14,6 +16,7 @@ const maskEmail = (email: string) => {
 };
 
 export default async function AgentCustomersPage({ searchParams }: PageProps<"/promote/customers">) {
+  const flash = await readFlash();
   const agent = await requireAffiliate();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
@@ -38,6 +41,7 @@ export default async function AgentCustomersPage({ searchParams }: PageProps<"/p
 
   return (
     <div className="space-y-5">
+      <FlashBanner flash={flash} />
       <div>
         <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Customers</div>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">客户</h1>

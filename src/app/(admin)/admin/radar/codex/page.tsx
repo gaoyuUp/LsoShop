@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { ArrowUpRight } from "lucide-react";
 import { Pagination } from "@/components/admin/pagination";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { getCodexOverview, getCodexScheduled, listCodexResets } from "@/lib/radar";
 import { formatDateTime, formatDateTimeMinute, remainingLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -10,12 +12,14 @@ export const metadata: Metadata = { title: "Codex 重置记录" };
 
 export default async function AdminCodexPage({ searchParams }: PageProps<"/admin/radar/codex">) {
   await connection();
+  const flash = await readFlash();
   const sp = await searchParams;
   const page = Math.max(1, Number(typeof sp.page === "string" ? sp.page : 1) || 1);
   const [overview, list, scheduled] = await Promise.all([getCodexOverview(), listCodexResets({ page, pageSize: 30 }), getCodexScheduled()]);
 
   return (
     <div className="space-y-3">
+      <FlashBanner flash={flash} />
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {[
           { label: "累计重置", value: overview.total, hint: `全员 ${overview.regularCount} · 重置卡 ${overview.bankedCount}` },
@@ -30,8 +34,6 @@ export default async function AdminCodexPage({ searchParams }: PageProps<"/admin
           </div>
         ))}
       </div>
-
-      {typeof sp.error === "string" && <p className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-3.5 py-2.5 text-[12px] text-rose-600 dark:text-rose-400">{sp.error}</p>}
 
       {scheduled && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-3.5 py-2.5 text-[12px] text-amber-700 dark:text-amber-400">

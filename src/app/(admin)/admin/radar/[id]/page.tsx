@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, ArrowUpRight, Trash2 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { RadarPostForm } from "@/components/admin/radar-post-form";
 import { deleteRadarPostAction, updateRadarPostAction } from "@/lib/actions/radar";
 import { getRadarPost, getRadarTaxonomy } from "@/lib/radar";
@@ -11,10 +13,10 @@ import { formatDateTimeInput } from "@/lib/format";
 
 export const metadata: Metadata = { title: "编辑雷达动态" };
 
-export default async function EditRadarPostPage({ params, searchParams }: PageProps<"/admin/radar/[id]">) {
+export default async function EditRadarPostPage({ params }: PageProps<"/admin/radar/[id]">) {
   await connection();
+  const flash = await readFlash();
   const { id } = await params;
-  const sp = await searchParams;
   const postId = Number(id);
   if (!Number.isFinite(postId)) notFound();
 
@@ -23,6 +25,7 @@ export default async function EditRadarPostPage({ params, searchParams }: PagePr
 
   return (
     <div className="space-y-4">
+      <FlashBanner flash={flash} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/admin/radar" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground transition hover:text-foreground">
@@ -57,15 +60,6 @@ export default async function EditRadarPostPage({ params, searchParams }: PagePr
           </form>
         </div>
       </div>
-
-      {(sp.saved === "1" || sp.created === "1") && (
-        <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-3.5 py-2.5 text-[12px] text-emerald-600 dark:text-emerald-400">
-          {sp.created === "1" ? "动态已创建" : "已保存"}
-        </p>
-      )}
-      {typeof sp.error === "string" && (
-        <p className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-3.5 py-2.5 text-[12px] text-rose-600 dark:text-rose-400">{sp.error}</p>
-      )}
 
       <RadarPostForm
         action={updateRadarPostAction}

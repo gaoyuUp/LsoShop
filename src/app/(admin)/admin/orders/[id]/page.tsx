@@ -26,6 +26,7 @@ import { CopyButton } from "@/components/admin/copy-button";
 import { EmailStatusBadge, OrderStatusBadge } from "@/components/admin/badges";
 import { OrderSourceInfo } from "@/components/admin/order-source";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { FlashBanner } from "@/components/flash-banner";
 import {
   closeOrderAction,
   confirmPaymentAction,
@@ -35,25 +36,12 @@ import {
 } from "@/lib/actions/orders";
 import { getOrderDetail } from "@/lib/admin-data";
 import { getMailStatus } from "@/lib/mail/config";
+import { readFlash } from "@/lib/flash";
 import { ORDER_STATUS, formatDateTime, formatPrice } from "@/lib/format";
 import { isMockPayment } from "@/lib/payment";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "订单详情" };
-
-const NOTICE: Record<string, string> = {
-  paid: "已确认收款，系统已按规则自动发货",
-  delivered: "交付内容已保存，发货通知已处理",
-  closed: "订单已关闭，锁定库存已释放",
-  refunded: "订单已退款，锁定库存已释放",
-  remark: "管理备注已保存",
-};
-
-const MAIL_NOTICE: Record<string, { text: string; ok: boolean }> = {
-  sent: { text: "邮件已重新发送成功", ok: true },
-  skipped: { text: "邮箱服务未启用，本次邮件已记录但未真正发送", ok: false },
-  failed: { text: "邮件发送失败，请检查 SMTP 配置后重试", ok: false },
-};
 
 const STATUS_ICON: Record<string, typeof Clock3> = {
   pending: Clock3,
@@ -63,23 +51,21 @@ const STATUS_ICON: Record<string, typeof Clock3> = {
   refunded: RotateCcw,
 };
 
-export default async function AdminOrderDetailPage({ params, searchParams }: PageProps<"/admin/orders/[id]">) {
+export default async function AdminOrderDetailPage({ params }: PageProps<"/admin/orders/[id]">) {
   await connection();
   const { id } = await params;
   const [data, mailStatus, mockPayment] = await Promise.all([getOrderDetail(Number(id)), getMailStatus(), isMockPayment()]);
   if (!data) notFound();
   const { order, mails, affiliate } = data;
-  const sp = await searchParams;
+  const flash = await readFlash();
 
-  const notice = typeof sp.notice === "string" ? sp.notice : "";
-  const mail = typeof sp.mail === "string" ? sp.mail : "";
-  const error = typeof sp.error === "string" ? sp.error : "";
   const canDeliver = order.status === "paid" || order.status === "delivered";
   const StatusIcon = STATUS_ICON[order.status] ?? Clock3;
   const statusLabel = ORDER_STATUS[order.status]?.label ?? order.status;
 
   return (
     <div className="space-y-4">
+      <FlashBanner flash={flash} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/admin/orders"
@@ -95,29 +81,6 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Pag
           <span>ID #{order.id}</span>
         </div>
       </div>
-
-      {notice && NOTICE[notice] && (
-        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400">
-          {NOTICE[notice]}
-        </div>
-      )}
-      {mail && MAIL_NOTICE[mail] && (
-        <div
-          className={cn(
-            "rounded-xl px-4 py-3 text-xs",
-            MAIL_NOTICE[mail].ok
-              ? "border border-emerald-500/20 bg-emerald-500/[0.07] text-emerald-600 dark:text-emerald-400"
-              : "border border-amber-500/20 bg-amber-500/[0.07] text-amber-600 dark:text-amber-400",
-          )}
-        >
-          {MAIL_NOTICE[mail].text}
-        </div>
-      )}
-      {error && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-4 py-3 text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </div>
-      )}
 
       {/* 状态横幅 */}
       <section className="relative overflow-hidden rounded-2xl border border-foreground/[0.07] bg-background/70 p-5 backdrop-blur sm:p-6">

@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Info } from "lucide-react";
 import { ProductForm } from "@/components/admin/product-form";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { createProductAction } from "@/lib/actions/products";
 import { listCategoryOptions } from "@/lib/admin-data";
 
 export const metadata: Metadata = { title: "新建商品" };
 
-export default async function NewProductPage({ searchParams }: PageProps<"/admin/products/new">) {
-  const sp = await searchParams;
-  const error = typeof sp.error === "string" ? sp.error : "";
+export default async function NewProductPage() {
+  const flash = await readFlash();
   const categories = await listCategoryOptions();
 
   return (
     <div className="space-y-4">
+      <FlashBanner flash={flash} />
       <div className="flex items-center justify-between">
         <Link
           href="/admin/products"
@@ -25,11 +27,6 @@ export default async function NewProductPage({ searchParams }: PageProps<"/admin
         <span className="text-[12px] text-muted-foreground">新建后会自动跳转到编辑页，继续添加规格</span>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-4 py-3 text-xs text-rose-600 dark:text-rose-400">
-          {error}
-        </div>
-      )}
 
       <div className="flex items-start gap-2 rounded-xl border border-foreground/[0.07] bg-foreground/[0.02] px-4 py-3 text-[13px] leading-relaxed text-muted-foreground">
         <Info className="mt-0.5 size-3.5 shrink-0" />

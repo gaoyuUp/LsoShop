@@ -13,6 +13,8 @@ import {
   Truck,
 } from "lucide-react";
 import { EmailStatusBadge, OrderStatusBadge } from "@/components/admin/badges";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { CopyButton } from "@/components/admin/copy-button";
 import { FilterForm } from "@/components/admin/filter-form";
 import { OrderSourceInfo } from "@/components/admin/order-source";
@@ -40,6 +42,7 @@ const SOURCES = [
 
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   await connection();
+  const flash = await readFlash();
   const sp = await searchParams;
   const status = typeof sp.status === "string" ? sp.status : "all";
   const q = typeof sp.q === "string" ? sp.q : "";
@@ -71,6 +74,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
 
   return (
     <div className="space-y-4">
+      <FlashBanner flash={flash} />
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {[
           { label: "累计成交", value: `¥${formatPrice(summary.revenue)}`, icon: ShoppingBag, tone: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },

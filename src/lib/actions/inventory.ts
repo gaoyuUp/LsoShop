@@ -1,7 +1,7 @@
 "use server";
 import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { flashRedirect } from "@/lib/flash";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth/admin";
 
@@ -18,24 +18,22 @@ function splitEntries(raw: string) {
     .slice(0, MAX_PER_IMPORT);
 }
 
-function back(path: string, params: Record<string, string>): never {
-  redirect(`${path}?${new URLSearchParams(params).toString()}`);
-}
+
 
 export async function addInventoryAction(fd: FormData) {
   await requireAdmin();
   const variantId = Number(fd.get("variantId"));
-  if (!variantId) back("/admin/inventory", { error: "请选择规格" });
+  if (!variantId) return await flashRedirect("/admin/inventory", "error", "请选择规格");
 
   const entries = splitEntries(String(fd.get("entries") ?? ""));
-  if (entries.length === 0) back(`/admin/inventory?variantId=${variantId}`, { error: "请填写至少一份交付内容" });
+  if (entries.length === 0) return await flashRedirect(`/admin/inventory?variantId=${variantId}`, "error", "请填写至少一份交付内容");
 
   const [variant] = await db
     .select({ id: productVariants.id, productId: productVariants.productId, slug: products.slug })
     .from(productVariants)
     .innerJoin(products, eq(products.id, productVariants.productId))
     .where(eq(productVariants.id, variantId));
-  if (!variant) back("/admin/inventory", { error: "规格不存在" });
+  if (!variant) return await flashRedirect("/admin/inventory", "error", "规格不存在");
 
   for (let i = 0; i < entries.length; i += 100) {
     const chunk = entries.slice(i, i + 100);
@@ -45,7 +43,7 @@ export async function addInventoryAction(fd: FormData) {
   revalidatePath("/admin/inventory");
   revalidatePath("/"); 
   revalidatePath(`/products/${variant.slug}`);
-  redirect(`/admin/inventory?variantId=${variantId}&added=${entries.length}`);
+  return await flashRedirect(`/admin/inventory?variantId=${variantId}`, "ok", `已添加 ${entries.length} 条库存`);
 }
 
 export async function deleteInventoryAction(fd: FormData) {
@@ -55,11 +53,11 @@ export async function deleteInventoryAction(fd: FormData) {
   const [item] = await db.select().from(inventoryItems).where(eq(inventoryItems.id, id));
   if (!item) return;
   if (item.status !== "available") {
-    back(`/admin/inventory?variantId=${item.variantId}`, { error: "只有「可售」状态的库存可以删除" });
+    return await flashRedirect(`/admin/inventory?variantId=${item.variantId}`, "error", "只有「可售」状态的库存可以删除");
   }
   await db.delete(inventoryItems).where(eq(inventoryItems.id, id));
   revalidatePath("/admin/inventory");
-  redirect(`/admin/inventory?variantId=${item.variantId}&deleted=1`);
+  return await flashRedirect(`/admin/inventory?variantId=${item.variantId}`, "ok", "库存已删除");
 }
 
 export async function clearAvailableInventoryAction(fd: FormData) {
@@ -74,5 +72,5 @@ export async function clearAvailableInventoryAction(fd: FormData) {
     .delete(inventoryItems)
     .where(and(eq(inventoryItems.variantId, variantId), eq(inventoryItems.status, "available")));
   revalidatePath("/admin/inventory");
-  redirect(`/admin/inventory?variantId=${variantId}&cleared=${Number(row?.n ?? 0)}`);
+  return await flashRedirect(`/admin/inventory?variantId=${variantId}`, "ok", `已清空 ${Number(row?.n ?? 0)} 条可用库存`);
 }

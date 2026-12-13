@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth/admin";
 import { encryptSecret, isValidKey, toPem } from "@/lib/crypto";
+import { setFlash } from "@/lib/flash";
 import { sendMail } from "@/lib/mail";
 import { getMailConfig } from "@/lib/mail/config";
 import { getAlipayConfig } from "@/lib/payment/config";
@@ -16,10 +17,16 @@ const { settings, admins } = schema;
 
 type SettingsTab = "site" | "pay" | "mail" | "promo" | "system";
 
-/** 回跳设置页并带上分区，避免保存后落回默认 tab 看不到提示 */
-function backTo(params: Record<string, string>, tab: SettingsTab = "site"): never {
-  const query = new URLSearchParams({ tab, ...params });
-  redirect(`/admin/settings?${query.toString()}`);
+/** 失败回跳：提示走一次性 cookie，URL 只保留分区，不带任何提示参数 */
+async function fail(text: string, tab: SettingsTab = "site"): Promise<never> {
+  await setFlash("error", text);
+  redirect(`/admin/settings?tab=${tab}`);
+}
+
+/** 成功回跳 */
+async function done(text: string, tab: SettingsTab = "site"): Promise<never> {
+  await setFlash("ok", text);
+  redirect(`/admin/settings?tab=${tab}`);
 }
 
 async function upsertSettings(values: Record<string, string>) {
@@ -38,13 +45,13 @@ export async function saveSettingsAction(fd: FormData) {
     supportTelegram: String(fd.get("supportTelegram") ?? "").trim().slice(0, 191),
   };
   if (values.supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.supportEmail)) {
-    backTo({ error: "客服邮箱格式不正确" });
+    return await fail("客服邮箱格式不正确");
   }
   await upsertSettings(values);
   revalidatePath("/");
   revalidatePath("/orders");
   revalidatePath("/admin/settings");
-  backTo({ saved: "1" });
+  return await done("站点设置已保存，前台已同步更新");
 }
 
 function isAssetUrl(value: string) {
@@ -71,16 +78,16 @@ export async function saveSeoSettingsAction(fd: FormData) {
     siteOgImage: String(fd.get("siteOgImage") ?? "").trim().slice(0, 512),
   };
 
-  if (!values.siteName) backTo({ error: "站点名称不能为空" });
-  if (!values.siteSlogan) backTo({ error: "站点副标题不能为空" });
-  if (!isAssetUrl(values.siteLogo)) backTo({ error: "Logo 地址格式不正确" });
-  if (!isAssetUrl(values.siteIcon)) backTo({ error: "站点图标地址格式不正确" });
-  if (!isAssetUrl(values.siteOgImage)) backTo({ error: "分享图地址格式不正确" });
+  if (!values.siteName) return await fail("站点名称不能为空");
+  if (!values.siteSlogan) return await fail("站点副标题不能为空");
+  if (!isAssetUrl(values.siteLogo)) return await fail("Logo 地址格式不正确");
+  if (!isAssetUrl(values.siteIcon)) return await fail("站点图标地址格式不正确");
+  if (!isAssetUrl(values.siteOgImage)) return await fail("分享图地址格式不正确");
 
   await upsertSettings(values);
   revalidatePath("/", "layout");
   revalidatePath("/admin/settings");
-  backTo({ seoSaved: "1" });
+  return await done("品牌与 SEO 设置已保存，前台已同步更新");
 }
 
 export async function changePasswordAction(fd: FormData) {
@@ -89,17 +96,17 @@ export async function changePasswordAction(fd: FormData) {
   const next = String(fd.get("next") ?? "");
   const confirm = String(fd.get("confirm") ?? "");
 
-  if (!current || !next) backTo({ error: "请填写当前密码和新密码" }, "system");
-  if (next.length < 8) backTo({ error: "新密码至少需要 8 位" }, "system");
-  if (next !== confirm) backTo({ error: "两次输入的新密码不一致" }, "system");
+  if (!current || !next) return await fail("请填写当前密码和新密码", "system");
+  if (next.length < 8) return await fail("新密码至少需要 8 位", "system");
+  if (next !== confirm) return await fail("两次输入的新密码不一致", "system");
 
   const [admin] = await db.select().from(admins).where(eq(admins.id, Number(session.sub)));
-  if (!admin) backTo({ error: "管理员不存在，请重新登录" }, "system");
+  if (!admin) return await fail("管理员不存在，请重新登录", "system");
   const ok = await bcrypt.compare(current, admin.passwordHash);
-  if (!ok) backTo({ error: "当前密码不正确" }, "system");
+  if (!ok) return await fail("当前密码不正确", "system");
 
   await db.update(admins).set({ passwordHash: await bcrypt.hash(next, 10) }).where(eq(admins.id, admin.id));
-  backTo({ password: "1" }, "system");
+  return await done("密码已更新，下次登录请使用新密码", "system");
 }
 
 
@@ -115,15 +122,15 @@ export async function saveMailSettingsAction(fd: FormData) {
   const enabled = fd.get("mailEnabled") === "1";
   const from = rawFrom || user;
 
-  if (host && !/^[a-z0-9.-]+$/i.test(host)) backTo({ error: "SMTP 服务器地址格式不正确" }, "mail");
-  if (!Number.isInteger(port) || port < 1 || port > 65535) backTo({ error: "SMTP 端口需在 1-65535 之间" }, "mail");
-  if (user && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user)) backTo({ error: "发件邮箱格式不正确" }, "mail");
-  if (from && !from.includes("@")) backTo({ error: "发件人地址格式不正确" }, "mail");
+  if (host && !/^[a-z0-9.-]+$/i.test(host)) return await fail("SMTP 服务器地址格式不正确", "mail");
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return await fail("SMTP 端口需在 1-65535 之间", "mail");
+  if (user && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user)) return await fail("发件邮箱格式不正确", "mail");
+  if (from && !from.includes("@")) return await fail("发件人地址格式不正确", "mail");
 
   if (enabled) {
-    if (!host || !user || !from) backTo({ error: "启用真实发信前，请填写服务器、发件邮箱和发件人" }, "mail");
+    if (!host || !user || !from) return await fail("启用真实发信前，请填写服务器、发件邮箱和发件人", "mail");
     const current = await getMailConfig();
-    if (!pass && !current.passwordSet) backTo({ error: "请填写 SMTP 授权码 / 密码" }, "mail");
+    if (!pass && !current.passwordSet) return await fail("请填写 SMTP 授权码 / 密码", "mail");
   }
 
   const values: Record<string, string> = {
@@ -141,13 +148,13 @@ export async function saveMailSettingsAction(fd: FormData) {
   revalidatePath("/admin/settings");
   revalidatePath("/admin/emails");
   revalidatePath("/admin");
-  backTo({ mailSaved: "1" }, "mail");
+  return await done("邮件服务配置已保存，新的配置立即生效", "mail");
 }
 
 export async function sendTestMailAction(fd: FormData) {
   await requireAdmin();
   const to = String(fd.get("to") ?? "").trim().slice(0, 191);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) backTo({ error: "请填写正确的测试收件邮箱" }, "mail");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return await fail("请填写正确的测试收件邮箱", "mail");
 
   const site = await getSiteConfig();
   const result = await sendMail({
@@ -164,7 +171,10 @@ export async function sendTestMailAction(fd: FormData) {
 
   revalidatePath("/admin/settings");
   revalidatePath("/admin/emails");
-  backTo({ mailTest: result }, "mail");
+  if (result === "sent") return await done("测试邮件已发送成功，请检查收件箱（以及垃圾箱）", "mail");
+  if (result === "failed") return await fail("测试邮件发送失败，请检查服务器、端口与授权码，详细错误见「邮件」页", "mail");
+  await setFlash("warn", "邮箱服务未启用或配置不完整，邮件仅记录未发送");
+  redirect("/admin/settings?tab=mail");
 }
 
 export async function savePromoSettingsAction(fd: FormData) {
@@ -173,10 +183,10 @@ export async function savePromoSettingsAction(fd: FormData) {
   const rate = Number(fd.get("promoCommissionRate"));
   const ttl = Number(fd.get("promoInviteTtlDays"));
   const maxCodes = Number(fd.get("promoMaxPriceCodes"));
-  if (!Number.isFinite(minYuan) || minYuan < 0) backTo({ error: "最低提现金额不正确" }, "promo");
-  if (!Number.isFinite(rate) || rate < 0 || rate > 100) backTo({ error: "佣金比例需在 0-100 之间" }, "promo");
-  if (!Number.isFinite(ttl) || ttl < 1 || ttl > 365) backTo({ error: "邀请码有效期需在 1-365 天之间" }, "promo");
-  if (!Number.isFinite(maxCodes) || maxCodes < 1 || maxCodes > 50) backTo({ error: "价位码数量需在 1-50 之间" }, "promo");
+  if (!Number.isFinite(minYuan) || minYuan < 0) return await fail("最低提现金额不正确", "promo");
+  if (!Number.isFinite(rate) || rate < 0 || rate > 100) return await fail("佣金比例需在 0-100 之间", "promo");
+  if (!Number.isFinite(ttl) || ttl < 1 || ttl > 365) return await fail("邀请码有效期需在 1-365 天之间", "promo");
+  if (!Number.isFinite(maxCodes) || maxCodes < 1 || maxCodes > 50) return await fail("价位码数量需在 1-50 之间", "promo");
   await upsertSettings({
     promo_min_withdraw_cents: String(Math.round(minYuan * 100)),
     promo_commission_rate: String(Math.round(rate)),
@@ -187,7 +197,7 @@ export async function savePromoSettingsAction(fd: FormData) {
   revalidatePath("/admin/agents");
   revalidatePath("/promote");
   revalidatePath("/promote/pricing");
-  backTo({ promoSaved: "1" }, "promo");
+  return await done("推广设置已保存", "promo");
 }
 
 /**
@@ -205,9 +215,9 @@ export async function saveAlipaySettingsAction(fd: FormData) {
   const notifyUrl = String(fd.get("alipayNotifyUrl") ?? "").trim().slice(0, 191);
   const clearPrivateKey = fd.get("clearAlipayPrivateKey") === "1";
 
-  if (appId && !/^\d{10,24}$/.test(appId)) backTo({ error: "App ID 通常是 16 位纯数字，请检查是否粘贴了多余字符" }, "pay");
-  if (gateway && !/^https:\/\/[^\s]+$/i.test(gateway)) backTo({ error: "支付宝网关必须是 https 地址" }, "pay");
-  if (notifyUrl && !/^https:\/\/[^\s]+$/i.test(notifyUrl)) backTo({ error: "回调地址必须是公网 HTTPS 地址，支付宝无法访问 http / localhost" }, "pay");
+  if (appId && !/^\d{10,24}$/.test(appId)) return await fail("App ID 通常是 16 位纯数字，请检查是否粘贴了多余字符", "pay");
+  if (gateway && !/^https:\/\/[^\s]+$/i.test(gateway)) return await fail("支付宝网关必须是 https 地址", "pay");
+  if (notifyUrl && !/^https:\/\/[^\s]+$/i.test(notifyUrl)) return await fail("回调地址必须是公网 HTTPS 地址，支付宝无法访问 http / localhost", "pay");
 
   const values: Record<string, string> = {
     payMode: mode,
@@ -218,7 +228,7 @@ export async function saveAlipaySettingsAction(fd: FormData) {
 
   if (rawPrivateKey) {
     const pem = toPem(rawPrivateKey, "PRIVATE");
-    if (!isValidKey(pem, "PRIVATE")) backTo({ error: "应用私钥格式不正确，请粘贴支付宝密钥工具生成的完整私钥" }, "pay");
+    if (!isValidKey(pem, "PRIVATE")) return await fail("应用私钥格式不正确，请粘贴支付宝密钥工具生成的完整私钥", "pay");
     values.alipayPrivateKey = encryptSecret(pem);
   } else if (clearPrivateKey) {
     values.alipayPrivateKey = "";
@@ -226,7 +236,7 @@ export async function saveAlipaySettingsAction(fd: FormData) {
 
   if (rawPublicKey) {
     const pem = toPem(rawPublicKey, "PUBLIC");
-    if (!isValidKey(pem, "PUBLIC")) backTo({ error: "支付宝公钥格式不正确，请确认粘贴的是「支付宝公钥」而不是应用公钥" }, "pay");
+    if (!isValidKey(pem, "PUBLIC")) return await fail("支付宝公钥格式不正确，请确认粘贴的是「支付宝公钥」而不是应用公钥", "pay");
     values.alipayPublicKey = pem;
   } else if (fd.get("clearAlipayPublicKey") === "1") {
     values.alipayPublicKey = "";
@@ -237,13 +247,13 @@ export async function saveAlipaySettingsAction(fd: FormData) {
     const current = await getAlipayConfig();
     const privateKey = rawPrivateKey ? values.alipayPrivateKey : clearPrivateKey ? "" : current.privateKey ? "set" : "";
     const publicKey = rawPublicKey ? values.alipayPublicKey : fd.get("clearAlipayPublicKey") === "1" ? "" : current.publicKey;
-    if (!appId || !privateKey || !publicKey) backTo({ error: "切换到支付宝收款前，请填写 App ID、应用私钥和支付宝公钥" }, "pay");
+    if (!appId || !privateKey || !publicKey) return await fail("切换到支付宝收款前，请填写 App ID、应用私钥和支付宝公钥", "pay");
   }
 
   await upsertSettings(values);
   revalidatePath("/admin/settings");
   revalidatePath("/admin/orders");
-  backTo({ paySaved: "1" }, "pay");
+  return await done("支付渠道配置已保存，新订单立即使用新配置（无需重启服务）", "pay");
 }
 
 /** 用 trade.query 查一个不存在的订单，验证 AppID / 私钥签名是否被支付宝接受 */
@@ -251,6 +261,7 @@ export async function testAlipayAction() {
   await requireAdmin();
   const config = await getAlipayConfig();
   const result = await testAlipayCredentials(config);
-  backTo(result.ok ? { payTest: "ok" } : { payTest: "failed", payTestMsg: result.message.slice(0, 200) }, "pay");
+  if (result.ok) return await done("支付宝连通性正常：网关可访问，App ID 与应用私钥签名已通过校验", "pay");
+  return await fail(`支付宝连通性测试未通过：${result.message}`, "pay");
 }
 

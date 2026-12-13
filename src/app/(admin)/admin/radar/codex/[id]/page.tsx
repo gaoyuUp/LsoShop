@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { ConfirmSubmit } from "@/components/admin/confirm-submit";
+import { readFlash } from "@/lib/flash";
+import { FlashBanner } from "@/components/flash-banner";
 import { deleteCodexResetAction, updateCodexResetAction } from "@/lib/actions/radar";
 import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
@@ -14,10 +16,10 @@ export const metadata: Metadata = { title: "编辑重置记录" };
 const fieldClass =
   "w-full rounded-lg border border-foreground/10 bg-background px-2.5 py-2 text-[13px] outline-none transition focus:border-transparent focus:ring-[1.5px] focus:ring-brand";
 
-export default async function EditCodexResetPage({ params, searchParams }: PageProps<"/admin/radar/codex/[id]">) {
+export default async function EditCodexResetPage({ params }: PageProps<"/admin/radar/codex/[id]">) {
   await connection();
+  const flash = await readFlash();
   const { id } = await params;
-  const sp = await searchParams;
   const resetId = Number(id);
   if (!Number.isFinite(resetId)) notFound();
 
@@ -26,6 +28,7 @@ export default async function EditCodexResetPage({ params, searchParams }: PageP
 
   return (
     <div className="max-w-3xl space-y-4">
+      <FlashBanner flash={flash} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link href="/admin/radar/codex" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground transition hover:text-foreground">
@@ -49,13 +52,6 @@ export default async function EditCodexResetPage({ params, searchParams }: PageP
           </form>
         </div>
       </div>
-
-      {sp.saved === "1" && (
-        <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-3.5 py-2.5 text-[12px] text-emerald-600 dark:text-emerald-400">已保存</p>
-      )}
-      {typeof sp.error === "string" && (
-        <p className="rounded-xl border border-rose-500/20 bg-rose-500/[0.07] px-3.5 py-2.5 text-[12px] text-rose-600 dark:text-rose-400">{sp.error}</p>
-      )}
 
       <form action={updateCodexResetAction} className="space-y-3 rounded-2xl border border-foreground/[0.07] bg-background/70 p-4 backdrop-blur sm:p-5">
         <input type="hidden" name="id" value={row.id} />
