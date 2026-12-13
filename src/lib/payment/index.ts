@@ -93,6 +93,9 @@ async function createAlipayPayment({ orderNo, subject, totalCents }: CreatePayme
     if (isCredentialError(result)) {
       throw new Error(`支付宝密钥配置有误，请到后台「设置 → 支付渠道」重新填写：${detail}`);
     }
+    if (result.sub_code === "isv.not-online-app") {
+      throw new Error("支付宝应用还没上线：请到开放平台把应用提交上线后再收款");
+    }
     throw new Error(`支付宝下单失败${detail ? `：${detail}` : "，请检查后台支付配置"}`);
   }
   return { qrContent: result.qr_code, mock: false };

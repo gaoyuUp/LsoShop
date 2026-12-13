@@ -23,8 +23,26 @@ export function alipayTimestamp(date = new Date()) {
   return `${pick("year")}-${pick("month")}-${pick("day")} ${pick("hour")}:${pick("minute")}:${pick("second")}`;
 }
 
-/** 待签名字符串：剔除 sign / sign_type 与空值，按 key 升序拼接 */
-export function canonicalize(params: Record<string, string>) {
+/**
+ * 待签名字符串（**请求签名用**）：剔除 sign 与空值，按 key 升序拼接。
+ *
+ * 关键：sign_type 必须参与请求签名。支付宝官方 Java SDK 的 getSignContent()
+ * 只过滤空值、不剔除 sign_type，网关验签时也是带着 sign_type 一起算的。
+ * 剔掉 sign_type 会稳定报 isv.invalid-signature（实测）。
+ */
+export function signContent(params: Record<string, string>) {
+  return Object.keys(params)
+    .filter((key) => key !== "sign" && params[key] !== "" && params[key] !== undefined)
+    .sort()
+    .map((key) => `${key}=${params[key]}`)
+    .join("&");
+}
+
+/**
+ * 待验签字符串（**异步通知验签用**）：剔除 sign 和 sign_type 与空值。
+ * 对应官方 SDK 的 rsaCheckV2 / getSignCheckContentV2。
+ */
+export function verifyContent(params: Record<string, string>) {
   return Object.keys(params)
     .filter((key) => key !== "sign" && key !== "sign_type" && params[key] !== "" && params[key] !== undefined)
     .sort()
@@ -57,7 +75,7 @@ export async function alipayRequest(config: AlipayConfig, method: string, bizCon
   if (options?.notifyUrl) params.notify_url = options.notifyUrl;
 
   const signer = createSign("RSA-SHA256");
-  signer.update(canonicalize(params), "utf8");
+  signer.update(signContent(params), "utf8");
   params.sign = signer.sign(config.privateKey, "base64");
 
   const response = await fetch(config.gateway, {
@@ -79,7 +97,7 @@ export async function alipayRequest(config: AlipayConfig, method: string, bizCon
 
 /** 是否为「签名 / AppID 不匹配」这类配置错误 */
 export function isCredentialError(result: AlipayResponse) {
-  return ["isv.invalid-signature", "isv.invalid-app-id", "isv.invalid-signature-type", "isv.missing-signature", "isv.insufficient-isv-permissions"].includes(result.sub_code ?? "");
+  return ["isv.invalid-signature", "isv.invalid-app-id", "isv.invalid-signature-type", "isv.missing-signature"].includes(result.sub_code ?? "");
 }
 
 /** 校验异步通知签名 */
@@ -87,7 +105,7 @@ export function verifyAlipayNotification(params: Record<string, string>, config:
   if (!params.sign || !config.publicKey) return false;
   try {
     const verifier = createVerify("RSA-SHA256");
-    verifier.update(canonicalize(params), "utf8");
+    verifier.update(verifyContent(params), "utf8");
     return verifier.verify(config.publicKey, params.sign, "base64");
   } catch {
     return false;
@@ -114,6 +132,13 @@ export async function testAlipayCredentials(config: AlipayConfig) {
   if (result.code === "10000") return { ok: true as const, message: "网关连通，签名校验通过" };
   if (result.sub_code === "ACQ.TRADE_NOT_EXIST") {
     return { ok: true as const, message: "网关连通，签名校验通过（查询的测试订单不存在属正常）" };
+  }
+  // 签名已经过了，卡在应用状态 / 产品签约上，提示要说清楚下一步做什么
+  if (result.sub_code === "isv.not-online-app") {
+    return { ok: false as const, message: "签名校验已通过，但应用还没上线：请到支付宝开放平台「控制台 → 我的应用」把应用提交上线后再测" };
+  }
+  if (result.sub_code === "isv.insufficient-isv-permissions") {
+    return { ok: false as const, message: "签名校验已通过，但应用没有该接口权限：请到开放平台为应用签约「当面付」产品后再测" };
   }
   if (isCredentialError(result)) {
     return { ok: false as const, message: `密钥或 App ID 不匹配：${result.sub_code} ${result.sub_msg ?? ""}`.trim() };
