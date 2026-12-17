@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, CircleUserRound, LayoutDashboard, Package, Percent, Users, Wallet } from "lucide-react";
+import { BarChart3, CircleUserRound, LayoutDashboard, Package, Palette, Percent, Users, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -13,6 +13,7 @@ const NAV = [
   { href: "/promote/pricing", label: "客户价", Icon: Percent },
   { href: "/promote/customers", label: "客户", Icon: Users },
   { href: "/promote/withdrawals", label: "提现", Icon: Wallet },
+  { href: "/promote/theme", label: "店铺风格", Icon: Palette },
   { href: "/promote/contact", label: "联系方式", Icon: CircleUserRound },
 ];
 

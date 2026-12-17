@@ -14,6 +14,7 @@ export const SITE_SETTING_KEYS = [
   "siteLogo",
   "siteIcon",
   "siteOgImage",
+  "radarEnabled",
 ] as const;
 
 type SiteConfig = {
@@ -31,6 +32,8 @@ type SiteConfig = {
   iconUrl: string;
   ogImageUrl: string;
   ogImageAlt: string;
+  /** AI 雷达是否对前台展示（后台「站点设置 → 站点内容」开关） */
+  radarEnabled: boolean;
 };
 
 const DEFAULT_KEYWORDS = ["Muse AI", "GPT Plus", "ChatGPT Plus", "AI 账号", "成品账号", "订阅服务"];
@@ -47,6 +50,7 @@ const DEFAULT_SITE_CONFIG: SiteConfig = {
   iconUrl: "/icon.svg",
   ogImageUrl: "/og-image.png",
   ogImageAlt: `${t.brand.name} · ${t.brand.slogan}`,
+  radarEnabled: true,
 };
 
 function parseKeywords(raw: string) {
@@ -74,6 +78,7 @@ export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
   const logoUrl = stored.siteLogo?.trim() || "";
   const iconUrl = stored.siteIcon?.trim() || DEFAULT_SITE_CONFIG.iconUrl;
   const ogImageUrl = stored.siteOgImage?.trim() || DEFAULT_SITE_CONFIG.ogImageUrl;
+  const radarEnabled = (stored.radarEnabled ?? "1") !== "0";
 
   return {
     name,
@@ -87,5 +92,6 @@ export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
     iconUrl,
     ogImageUrl,
     ogImageAlt: `${name} · ${slogan}`,
+    radarEnabled,
   };
 });

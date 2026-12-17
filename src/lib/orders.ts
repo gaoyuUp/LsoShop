@@ -539,7 +539,7 @@ function safeEqual(a: string, b: string) {
 async function toPublicOrder(order: typeof orders.$inferSelect) {
   // 支付通道异常（密钥没配、支付宝超时）不能把整个订单页打成 500，
   // 改为把错误透出给前端展示，买家仍然可以联系客服人工确认收款。
-  let payment: { qrContent: string; mock: boolean } | null = null;
+  let payment: { qrContent: string; mock: boolean; redirectUrl?: string; wapUrl?: string } | null = null;
   let paymentError: string | null = null;
   if (order.status === "pending") {
     try {
@@ -577,7 +577,7 @@ async function toPublicOrder(order: typeof orders.$inferSelect) {
       order.status === "delivered" && order.deliveryContent
         ? order.deliveryContent.split(DELIVERY_SEPARATOR).map((s) => s.trim()).filter(Boolean)
         : [],
-    payment: payment ? { qrContent: payment.qrContent, mock: payment.mock } : null,
+    payment: payment ? { qrContent: payment.qrContent, mock: payment.mock, redirectUrl: payment.redirectUrl, wapUrl: payment.wapUrl } : null,
     paymentError,
     serverNow: new Date().toISOString(),
   };

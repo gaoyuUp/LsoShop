@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { PublicProduct } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import { FolderProductCard } from "./folder-product-card";
+import { GlassProductCard } from "./glass-product-card";
 
 export function ProductGrid({ products, entryCode }: { products: PublicProduct[]; entryCode?: string }) {
   const categories = useMemo(() => {
@@ -17,6 +18,8 @@ export function ProductGrid({ products, entryCode }: { products: PublicProduct[]
 
   const [active, setActive] = useState<number | "all">("all");
   const visible = active === "all" ? products : products.filter((p) => p.categoryId === active);
+  // 代理店铺（/r/:code）用玻璃商品卡，web 一行四列；主站保持原卡片与三列布局
+  const agentShop = Boolean(entryCode);
 
   return (
     <>
@@ -28,11 +31,19 @@ export function ProductGrid({ products, entryCode }: { products: PublicProduct[]
           ))}
         </div>
       )}
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1 max-[359px]:grid-cols-1 sm:gap-x-5 sm:gap-y-1.5 lg:grid-cols-3">
-        {visible.map((p, i) => (
-          <FolderProductCard key={p.id} product={p} index={i} href={entryCode ? `/r/${entryCode}/products/${p.slug}` : `/products/${p.slug}`} />
-        ))}
-      </div>
+      {agentShop ? (
+        <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 sm:gap-5 lg:grid-cols-4">
+          {visible.map((p, i) => (
+            <GlassProductCard key={p.id} product={p} index={i} href={`/r/${entryCode}/products/${p.slug}`} />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2 max-[359px]:grid-cols-1 sm:gap-x-4 sm:gap-y-3 lg:grid-cols-4">
+          {visible.map((p, i) => (
+            <FolderProductCard key={p.id} product={p} index={i} href={`/products/${p.slug}`} />
+          ))}
+        </div>
+      )}
       {visible.length === 0 && <div className="glass rounded-3xl py-16 text-center text-sm text-muted-foreground">该分类暂无在售商品</div>}
     </>
   );

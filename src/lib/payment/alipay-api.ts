@@ -50,6 +50,14 @@ export function verifyContent(params: Record<string, string>) {
     .join("&");
 }
 
+/** 用应用私钥给参数签名（原地写入 sign 字段） */
+function signParams(config: AlipayConfig, params: Record<string, string>) {
+  const signer = createSign("RSA-SHA256");
+  signer.update(signContent(params), "utf8");
+  params.sign = signer.sign(config.privateKey, "base64");
+  return params;
+}
+
 type AlipayResponse = {
   code: string;
   msg: string;
@@ -73,10 +81,7 @@ export async function alipayRequest(config: AlipayConfig, method: string, bizCon
     biz_content: JSON.stringify(bizContent),
   };
   if (options?.notifyUrl) params.notify_url = options.notifyUrl;
-
-  const signer = createSign("RSA-SHA256");
-  signer.update(signContent(params), "utf8");
-  params.sign = signer.sign(config.privateKey, "base64");
+  signParams(config, params);
 
   const response = await fetch(config.gateway, {
     method: "POST",
@@ -88,11 +93,35 @@ export async function alipayRequest(config: AlipayConfig, method: string, bizCon
   const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
   if (!payload) throw new Error(`支付宝接口返回异常（HTTP ${response.status}），请检查网关地址`);
 
-  // 响应节点名：alipay.trade.precreate → alipay_trade_precreate_response
+  // 响应节点名：alipay.trade.query → alipay_trade_query_response
   const nodeKey = `${method.replace(/\./g, "_")}_response`;
   const result = payload[nodeKey] as AlipayResponse | undefined;
   if (!result) throw new Error("支付宝接口返回结构异常，请检查网关地址是否指向沙箱 / 正式环境");
   return result;
+}
+
+/**
+ * 生成「跳转支付宝收银台」的签名地址（浏览器直接打开即可付款）。
+ * 用于电脑网站支付（alipay.trade.page.pay）与手机网站支付（alipay.trade.wap.pay）：
+ * 不预先下单，用户跳到支付宝页面时才创建交易；支付结果仍走同一套异步通知。
+ */
+export function alipayPageUrl(config: AlipayConfig, method: string, bizContent: Record<string, unknown>, options: { returnUrl: string; notifyUrl: string }) {
+  if (!config.appId || !config.privateKey) throw new Error("支付宝 App ID 或应用私钥未配置");
+
+  const params: Record<string, string> = {
+    app_id: config.appId,
+    method,
+    format: "JSON",
+    charset: "utf-8",
+    sign_type: "RSA2",
+    timestamp: alipayTimestamp(),
+    version: "1.0",
+    notify_url: options.notifyUrl,
+    return_url: options.returnUrl,
+    biz_content: JSON.stringify(bizContent),
+  };
+  signParams(config, params);
+  return `${config.gateway}?${new URLSearchParams(params).toString()}`;
 }
 
 /** 是否为「签名 / AppID 不匹配」这类配置错误 */
@@ -138,7 +167,7 @@ export async function testAlipayCredentials(config: AlipayConfig) {
     return { ok: false as const, message: "签名校验已通过，但应用还没上线：请到支付宝开放平台「控制台 → 我的应用」把应用提交上线后再测" };
   }
   if (result.sub_code === "isv.insufficient-isv-permissions") {
-    return { ok: false as const, message: "签名校验已通过，但应用没有该接口权限：请到开放平台为应用签约「当面付」产品后再测" };
+    return { ok: false as const, message: "签名校验已通过，但应用没有该接口权限：请到开放平台为应用签约「电脑网站支付 / 手机网站支付」产品后再测" };
   }
   if (isCredentialError(result)) {
     return { ok: false as const, message: `密钥或 App ID 不匹配：${result.sub_code} ${result.sub_msg ?? ""}`.trim() };

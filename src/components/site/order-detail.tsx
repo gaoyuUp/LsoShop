@@ -60,7 +60,7 @@ type OrderView = {
   paidAt: string | null;
   deliveredAt: string | null;
   deliveryItems: string[];
-  payment: { qrContent: string; mock: boolean } | null;
+  payment: { qrContent: string; mock: boolean; redirectUrl?: string; wapUrl?: string } | null;
   /** 支付通道异常时的提示（密钥未配置、支付宝超时等），此时 payment 为 null */
   paymentError?: string | null;
   serverNow: string;
@@ -627,6 +627,10 @@ function PaymentCard({
   const pct = Math.max(0, Math.min(100, (left / total) * 100));
   const mm = String(Math.floor(left / 60000)).padStart(2, "0");
   const ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
+  // 跳转支付宝收银台（电脑 / 手机网站支付）：按设备选 page.pay 或 wap.pay 地址
+  const redirect = Boolean(order.payment?.redirectUrl);
+  const mobileUa = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const payHref = mobileUa ? order.payment?.wapUrl || order.payment?.redirectUrl || "" : order.payment?.redirectUrl || "";
 
   useEffect(() => {
     if (left === 0) onExpire();
@@ -653,6 +657,10 @@ function PaymentCard({
             <div className="grid size-32 place-items-center rounded-xl bg-rose-50 px-2 text-center text-[10px] leading-relaxed text-rose-500 lg:size-36">
               支付通道暂不可用
             </div>
+          ) : redirect ? (
+            <div className="grid size-32 place-items-center rounded-xl bg-[#f4f6fb] lg:size-36">
+              <AlipayIcon className="size-12 text-[#1677ff]" />
+            </div>
           ) : qr ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={qr} alt="支付二维码" className="size-32 rounded-xl lg:size-36" />
@@ -661,13 +669,15 @@ function PaymentCard({
               <QrCode className="size-10 animate-pulse text-[#9aa6bd]" />
             </div>
           )}
-          {!order.paymentError && (
+          {!order.paymentError && !redirect && (
             <span className="absolute left-1/2 top-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-lg bg-white shadow-md ring-1 ring-black/5">
               <AlipayIcon className="size-4 text-[#1677ff]" />
             </span>
           )}
         </div>
-        <p className="mt-3 text-center text-[10px] text-[#6b7688]">{order.paymentError ? "请联系客服人工收款" : t.order.scan}</p>
+        <p className="mt-3 text-center text-[10px] text-[#6b7688]">
+          {order.paymentError ? "请联系客服人工收款" : redirect ? "跳转支付宝收银台付款" : t.order.scan}
+        </p>
       </div>
 
       <div className="flex flex-col p-3 md:p-4 lg:p-5">
@@ -717,6 +727,22 @@ function PaymentCard({
                 {paying ? "正在确认支付…" : t.order.mockPay}
               </button>
               <p className="mt-2 text-center text-[11px] leading-relaxed text-muted-foreground">{t.order.mockTip}</p>
+            </>
+          ) : redirect ? (
+            <>
+              <a
+                href={left === 0 ? undefined : payHref}
+                aria-disabled={left === 0}
+                className={cn(
+                  "group relative inline-flex h-9 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-[#1677ff] text-sm font-medium text-white shadow-[0_12px_32px_-12px_#1677ff] transition hover:brightness-110 active:scale-[0.99] md:h-10",
+                  left === 0 && "pointer-events-none opacity-50",
+                )}
+              >
+                <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
+                <AlipayIcon className="size-4" />
+                去支付宝付款
+              </a>
+              <p className="mt-2 text-center text-[11px] leading-relaxed text-muted-foreground">点击跳转支付宝收银台完成付款，付完会自动回到本页</p>
             </>
           ) : (
             <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
@@ -801,7 +827,7 @@ function STATUS_META(t: ReturnType<typeof useT>) {
   return {
     pending: {
       title: t.order.waitingPay,
-      desc: "订单已创建，请使用支付宝扫码完成支付。支付后自动发货。",
+      desc: "订单已创建，请跳转支付宝完成支付。支付后自动发货。",
       chipText: "待支付",
       chip: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
       icon: Clock3,

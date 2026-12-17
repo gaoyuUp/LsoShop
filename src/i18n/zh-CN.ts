@@ -24,7 +24,7 @@ const zhCN = {
     ],
     steps: [
       { title: "挑选商品", desc: "按需选择商品与规格，填写接收邮箱" },
-      { title: "安全支付", desc: "支付宝扫码付款，订单自动生成" },
+      { title: "安全支付", desc: "跳转支付宝付款，订单自动生成" },
       { title: "完成交付", desc: "内容按商品说明交付，可随时查询，邮件同步留底" },
     ],
     stepsTitle: "简单三步，轻松获取",
@@ -57,7 +57,7 @@ const zhCN = {
     copied: "已复制",
     copyAll: "复制全部",
     amount: "支付金额",
-    scan: "请使用支付宝扫码支付",
+    scan: "请使用支付宝完成支付",
     countdown: "剩余支付时间",
     mockPay: "模拟支付成功",
     mockTip: "支付宝接入前的测试模式：点击下方按钮模拟付款成功",

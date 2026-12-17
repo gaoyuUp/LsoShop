@@ -20,6 +20,7 @@ export function SiteHeader({
   siteName,
   logoUrl,
   homeHref = "/",
+  radarEnabled = true,
 }: {
   support: SupportContacts;
   agent?: { code: string; email: string; nickname: string } | null;
@@ -27,6 +28,8 @@ export function SiteHeader({
   logoUrl?: string;
   /** 代理店铺内保持当前入口码，切换导航不丢优惠 */
   homeHref?: string;
+  /** 后台「站点设置」里的 AI 雷达开关；关闭后隐藏所有雷达入口 */
+  radarEnabled?: boolean;
 }) {
   const t = useT();
   const pathname = usePathname();
@@ -71,16 +74,18 @@ export function SiteHeader({
             <Link href={effectiveHomeHref} className="min-w-0 rounded-xl outline-offset-4">
               <Wordmark name={siteName} logoUrl={logoUrl} />
             </Link>
-            <Link
-              href={radarHref}
-              className={cn(
-                "ml-2 hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[13px] transition-colors sm:ml-3 md:inline-flex",
-                pathname.startsWith("/radar") ? "border-brand/25 bg-brand/[0.09] font-medium text-brand" : "border-foreground/[0.08] text-muted-foreground hover:border-brand/25 hover:text-brand",
-              )}
-            >
-              <Radar className="size-3.5" />
-              AI雷达
-            </Link>
+            {radarEnabled && (
+              <Link
+                href={radarHref}
+                className={cn(
+                  "ml-2 hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[13px] transition-colors sm:ml-3 md:inline-flex",
+                  pathname.startsWith("/radar") ? "border-brand/25 bg-brand/[0.09] font-medium text-brand" : "border-foreground/[0.08] text-muted-foreground hover:border-brand/25 hover:text-brand",
+                )}
+              >
+                <Radar className="size-3.5" />
+                AI雷达
+              </Link>
+            )}
           </div>
 
           <nav className="flex min-w-0 items-center gap-0.5 sm:gap-1">
@@ -117,7 +122,7 @@ export function SiteHeader({
           </nav>
         </div>
       </header>
-      <MobileBottomNav showPromote={Boolean(agent)} productsHref={productsHref} ordersHref={ordersHref} radarHref={radarHref} />
+      <MobileBottomNav showPromote={Boolean(agent)} showRadar={radarEnabled} productsHref={productsHref} ordersHref={ordersHref} radarHref={radarHref} />
     </>
   );
 }

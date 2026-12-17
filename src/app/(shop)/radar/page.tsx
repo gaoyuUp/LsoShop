@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { RadarShell } from "@/components/site/radar/radar-shell";
 import { RadarHero, VendorOrbit } from "@/components/site/radar/radar-hero";
@@ -12,6 +13,7 @@ import { getLastSyncAt } from "@/lib/radar-sync";
 import { ensureFreshRadar } from "@/lib/radar-auto-sync";
 import { cn } from "@/lib/utils";
 import { normalizeAgentRef, withAgentRef } from "@/lib/agent-ref";
+import { getSiteConfig } from "@/lib/site-config";
 
 const PAGE_SIZE = 20;
 
@@ -23,6 +25,8 @@ export const metadata: Metadata = {
 
 export default async function RadarNewsPage({ searchParams }: PageProps<"/radar">) {
   await connection();
+  // 后台「站点设置」关闭 AI 雷达后，直接访问也返回 404
+  if (!(await getSiteConfig()).radarEnabled) notFound();
   const sp = await searchParams;
   const vendor = typeof sp.v === "string" ? sp.v : "";
   const refCode = normalizeAgentRef(typeof sp.ref === "string" ? sp.ref : "");

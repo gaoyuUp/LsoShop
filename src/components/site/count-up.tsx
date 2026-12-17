@@ -23,11 +23,14 @@ export function CountUp({
   value,
   decimals = 0,
   duration = 900,
+  delay = 0,
   className,
 }: {
   value: number;
   decimals?: number;
   duration?: number;
+  /** 延迟多少毫秒再开始滚动（列表错峰用） */
+  delay?: number;
   className?: string;
 }) {
   const [display, setDisplay] = useState(value);
@@ -41,10 +44,10 @@ export function CountUp({
       animated.current = true;
       return;
     }
-    const start = performance.now();
+    const start = performance.now() + delay;
     setDisplay(0);
     const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
+      const progress = Math.min(1, Math.max(0, (now - start) / duration));
       setDisplay(value * easeOutCubic(progress));
       if (progress < 1) {
         frame.current = requestAnimationFrame(tick);

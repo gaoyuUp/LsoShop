@@ -156,6 +156,91 @@
   --site-grain: 0.055;
 }
 
+/* ============ 代理店铺主题：用代理选的 4 个基调色派生整套设计令牌 ============ */
+/* --ab-base/light/mid/deep 由组件内联注入；白天走默认块，黑夜走 .dark 块 */
+
+/* 白天：顶上一抹主题色晨光渐隐到白纸，底部左右双光晕（把 DARK HORIZON 的构图翻成亮色） */
+[data-shop-theme] {
+  --ab-paper: color-mix(in oklab, var(--ab-light) 26%, white);
+  --ab-surface: color-mix(in oklab, white 90%, var(--ab-light));
+  --ab-surface-2: color-mix(in oklab, var(--ab-light) 14%, white);
+  --ab-ink: color-mix(in oklab, var(--ab-base) 92%, var(--ab-mid));
+
+  --background: var(--ab-paper);
+  --foreground: var(--ab-ink);
+  --card: color-mix(in oklab, white 88%, var(--ab-light));
+  --card-foreground: var(--ab-ink);
+  --popover: color-mix(in oklab, white 92%, var(--ab-light));
+  --popover-foreground: var(--ab-ink);
+  --primary: var(--ab-base);
+  --primary-foreground: var(--ab-light);
+  --secondary: var(--ab-surface-2);
+  --secondary-foreground: var(--ab-ink);
+  --muted: var(--ab-surface-2);
+  --muted-foreground: color-mix(in oklab, var(--ab-base) 58%, var(--ab-paper));
+  --accent: var(--ab-surface-2);
+  --accent-foreground: var(--ab-ink);
+  --border: color-mix(in oklab, var(--ab-base) 10%, transparent);
+  --input: color-mix(in oklab, var(--ab-base) 14%, transparent);
+  --ring: var(--ab-mid);
+  --brand: color-mix(in oklab, var(--ab-mid) 80%, var(--ab-base));
+  --brand-2: color-mix(in oklab, var(--ab-deep) 82%, var(--ab-base));
+  --glass: color-mix(in oklab, white 66%, transparent);
+  --glass-strong: color-mix(in oklab, white 86%, transparent);
+  --glass-border: color-mix(in oklab, var(--ab-base) 7%, transparent);
+  --glass-highlight: color-mix(in oklab, white 92%, transparent);
+  --site-grain: 0.025;
+
+  --shop-bg-image:
+    radial-gradient(120% 82% at 0% 106%, color-mix(in oklab, var(--ab-mid) 40%, transparent) 0%, transparent 66%),
+    radial-gradient(95% 70% at 100% 100%, color-mix(in oklab, var(--ab-deep) 24%, transparent) 0%, transparent 68%),
+    linear-gradient(180deg, color-mix(in oklab, var(--ab-light) 62%, white) 0%, white 46%);
+}
+
+/* 黑夜：DARK HORIZON 原图配色（左下主光 + 右下深色，底部压一层暗角托住页脚文字） */
+.dark [data-shop-theme],
+.dark[data-shop-theme] {
+  --ab-surface: color-mix(in oklab, var(--ab-base) 86%, var(--ab-mid));
+  --ab-surface-2: color-mix(in oklab, var(--ab-base) 76%, var(--ab-mid));
+
+  --background: var(--ab-base);
+  --foreground: var(--ab-light);
+  --card: var(--ab-surface);
+  --card-foreground: var(--ab-light);
+  --popover: var(--ab-surface);
+  --popover-foreground: var(--ab-light);
+  --primary: var(--ab-light);
+  --primary-foreground: var(--ab-base);
+  --secondary: var(--ab-surface-2);
+  --secondary-foreground: var(--ab-light);
+  --muted: var(--ab-surface-2);
+  --muted-foreground: color-mix(in oklab, var(--ab-light) 68%, var(--ab-base));
+  --accent: var(--ab-surface-2);
+  --accent-foreground: var(--ab-light);
+  --border: color-mix(in oklab, var(--ab-light) 12%, transparent);
+  --input: color-mix(in oklab, var(--ab-light) 16%, transparent);
+  --ring: var(--ab-mid);
+  --brand: var(--ab-mid);
+  --brand-2: var(--ab-deep);
+  --glass: color-mix(in oklab, var(--ab-surface) 62%, transparent);
+  --glass-strong: color-mix(in oklab, var(--ab-surface) 86%, transparent);
+  --glass-border: color-mix(in oklab, var(--ab-light) 10%, transparent);
+  --glass-highlight: color-mix(in oklab, var(--ab-light) 14%, transparent);
+  --site-bg: var(--ab-base);
+  --site-grain: 0.05;
+
+  --shop-bg-image:
+    linear-gradient(to top, color-mix(in oklab, var(--ab-base) 88%, transparent) 0%, color-mix(in oklab, var(--ab-base) 46%, transparent) 12%, transparent 30%),
+    radial-gradient(125% 95% at 4% 104%, color-mix(in oklab, var(--ab-light) 74%, transparent) 0%, color-mix(in oklab, var(--ab-mid) 44%, transparent) 34%, transparent 68%),
+    radial-gradient(95% 80% at 100% 96%, color-mix(in oklab, var(--ab-deep) 82%, transparent) 0%, transparent 70%),
+    var(--ab-base);
+}
+
+[data-shop-theme] .site-bg,
+.shop-theme-bg {
+  background: var(--shop-bg-image);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

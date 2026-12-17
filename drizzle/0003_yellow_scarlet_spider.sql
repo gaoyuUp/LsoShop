@@ -1,0 +1,1 @@
+ALTER TABLE `affiliates` ADD `shop_theme` varchar(32) DEFAULT '' NOT NULL;

@@ -51,7 +51,7 @@ export default async function AdminSettingsPage({ searchParams }: PageProps<"/ad
   const services = [
     {
       label: "支付渠道",
-      value: pay.mode === "alipay" ? `支付宝当面付 · ${pay.sandbox ? "沙箱" : "正式"}` : "模拟支付",
+      value: pay.mode === "alipay" ? `支付宝网站支付 · ${pay.sandbox ? "沙箱" : "正式"}` : "模拟支付",
       ok: pay.ready,
       hint: pay.mode === "alipay" ? (pay.ready ? "真实收款已开启" : `还缺：${pay.missing.join("、")}`) : "可在「支付」中切换到支付宝",
       icon: CreditCard,

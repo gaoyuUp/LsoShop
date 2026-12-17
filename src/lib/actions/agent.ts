@@ -16,6 +16,7 @@ import {
   updateBindingRemark,
 } from "@/lib/affiliate";
 import { requireAffiliate } from "@/lib/auth/affiliate-server";
+import { getShopTheme } from "@/lib/shop-themes";
 
 const { affiliates } = schema;
 
@@ -61,6 +62,22 @@ export async function saveAgentPricingAction(fd: FormData) {
   revalidatePath(`/r/${agent.code}`);
   revalidatePath("/");
   return await flashRedirect(`/promote/pricing?pc=${priceCodeId ?? 0}`, "ok", "价位码已保存");
+}
+
+export async function saveAgentThemeAction(fd: FormData) {
+  const agent = await requireAffiliate();
+  const raw = String(fd.get("theme") ?? "").trim();
+  const theme = raw ? getShopTheme(raw) : null;
+  if (raw && !theme) return await flashRedirect("/promote/theme", "error", "没有这个主题，请重新选择");
+
+  await db
+    .update(affiliates)
+    .set({ shopTheme: theme?.id ?? "" })
+    .where(eq(affiliates.id, agent.id));
+
+  revalidatePath("/promote/theme");
+  revalidatePath(`/r/${agent.code}`, "layout");
+  return await flashRedirect("/promote/theme", "ok", theme ? `店铺风格已切换为「${theme.name}」` : "已恢复平台默认风格");
 }
 
 export async function saveAgentContactAction(fd: FormData) {

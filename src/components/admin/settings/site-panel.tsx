@@ -184,6 +184,16 @@ export function SitePanel({ settings, site }: { settings: Record<string, string>
             <span className="mt-1 block text-[12px] text-muted-foreground">留空则不在首页展示公告条</span>
           </label>
 
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-foreground/10 bg-foreground/[0.015] p-3 transition has-checked:border-brand/40 has-checked:bg-brand/[0.06]">
+            <input type="checkbox" name="radarEnabled" value="1" defaultChecked={settings.radarEnabled !== "0"} className="mt-0.5 size-4 shrink-0 accent-[var(--brand)]" />
+            <span className="min-w-0">
+              <span className="block text-xs font-medium">展示 AI 雷达</span>
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
+                关闭后隐藏顶部 / 底部导航里的「AI雷达」入口，直接访问 /radar 返回 404，sitemap 也不再收录；后台雷达管理不受影响。
+              </span>
+            </span>
+          </label>
+
           <div className="border-t border-foreground/[0.06] pt-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold">联系支持</span>

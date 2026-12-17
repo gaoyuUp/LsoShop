@@ -40,6 +40,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
         agent={affiliate ? { code: affiliate.code, email: affiliate.email, nickname: affiliate.nickname } : null}
         siteName={site.name}
         logoUrl={site.logoUrl}
+        radarEnabled={site.radarEnabled}
       />
       <main className="flex-1">{children}</main>
       <SiteFooter siteName={site.name} logoUrl={site.logoUrl} />

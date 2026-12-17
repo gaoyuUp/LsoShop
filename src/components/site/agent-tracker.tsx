@@ -11,6 +11,9 @@ export function AgentTracker({ code }: { code: string }) {
   const tracked = useRef<string | null>(null);
 
   useEffect(() => {
+    // 只统计真实落在 /r/:code 店铺地址上的访问；订单/雷达等经中间件重写进来的页面
+    // 浏览器地址仍是主站路径，不重复计点击
+    if (!window.location.pathname.startsWith("/r/")) return;
     const params = new URLSearchParams(window.location.search);
     const priceCode = params.get("pc") ?? "";
     const src = params.get("src") ?? "";

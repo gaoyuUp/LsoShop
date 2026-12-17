@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowUpRight } from "lucide-react";
 import { RadarShell } from "@/components/site/radar/radar-shell";
@@ -14,6 +15,7 @@ import { ensureFreshRadar } from "@/lib/radar-auto-sync";
 import { formatDateTimeMinute, relativeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { normalizeAgentRef } from "@/lib/agent-ref";
+import { getSiteConfig } from "@/lib/site-config";
 
 const PAGE_SIZE = 12;
 
@@ -25,6 +27,8 @@ export const metadata: Metadata = {
 
 export default async function CodexResetPage({ searchParams }: PageProps<"/radar/codex">) {
   await connection();
+  // 后台「站点设置」关闭 AI 雷达后，直接访问也返回 404
+  if (!(await getSiteConfig()).radarEnabled) notFound();
   const sp = await searchParams;
   const refCode = normalizeAgentRef(typeof sp.ref === "string" ? sp.ref : "");
 

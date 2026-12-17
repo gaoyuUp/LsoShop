@@ -43,13 +43,13 @@ export async function saveSettingsAction(fd: FormData) {
     supportWechat: String(fd.get("supportWechat") ?? "").trim().slice(0, 120),
     supportEmail: String(fd.get("supportEmail") ?? "").trim().slice(0, 191),
     supportTelegram: String(fd.get("supportTelegram") ?? "").trim().slice(0, 191),
+    radarEnabled: fd.get("radarEnabled") === "1" ? "1" : "0",
   };
   if (values.supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.supportEmail)) {
     return await fail("客服邮箱格式不正确");
   }
   await upsertSettings(values);
-  revalidatePath("/");
-  revalidatePath("/orders");
+  revalidatePath("/", "layout");
   revalidatePath("/admin/settings");
   return await done("站点设置已保存，前台已同步更新");
 }
@@ -207,7 +207,8 @@ export async function savePromoSettingsAction(fd: FormData) {
 export async function saveAlipaySettingsAction(fd: FormData) {
   await requireAdmin();
 
-  const mode = String(fd.get("payMode") ?? "mock") === "alipay" ? "alipay" : "mock";
+  const rawMode = String(fd.get("payMode") ?? "mock");
+  const mode = rawMode === "alipay" ? "alipay" : "mock";
   const appId = String(fd.get("alipayAppId") ?? "").trim().slice(0, 64);
   const rawPrivateKey = String(fd.get("alipayPrivateKey") ?? "").trim();
   const rawPublicKey = String(fd.get("alipayPublicKey") ?? "").trim();

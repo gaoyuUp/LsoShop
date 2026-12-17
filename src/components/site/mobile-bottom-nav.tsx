@@ -13,17 +13,19 @@ const NAV = [
 
 export function MobileBottomNav({
   showPromote = false,
+  showRadar = true,
   productsHref = "/products",
   ordersHref = "/orders",
   radarHref = "/radar",
 }: {
   showPromote?: boolean;
+  showRadar?: boolean;
   productsHref?: string;
   ordersHref?: string;
   radarHref?: string;
 }) {
   const pathname = usePathname();
-  const items = showPromote ? NAV : NAV.filter((item) => item.href !== "/promote");
+  const items = NAV.filter((item) => (showPromote || item.href !== "/promote") && (showRadar || item.href !== "/radar"));
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden">

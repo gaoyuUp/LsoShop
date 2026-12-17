@@ -274,6 +274,8 @@ export const affiliates = mysqlTable(
     wechatQr: varchar("wechat_qr", { length: 500 }).notNull().default(""),
     qq: varchar("qq", { length: 120 }).notNull().default(""),
     telegram: varchar("telegram", { length: 191 }).notNull().default(""),
+    /** 店铺背景主题 id（见 lib/shop-themes.ts）；空 = 跟随平台默认 */
+    shopTheme: varchar("shop_theme", { length: 32 }).notNull().default(""),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

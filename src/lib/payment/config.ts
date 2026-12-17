@@ -24,6 +24,7 @@ const PAYMENT_SETTING_KEYS = [
   "alipayNotifyUrl",
 ] as const;
 
+/** mock：模拟支付；alipay：跳转支付宝收银台（电脑网站支付 / 手机网站支付） */
 export type PayMode = "mock" | "alipay";
 
 export type AlipayConfig = {
@@ -99,7 +100,7 @@ export async function getAlipayStatus() {
     source: config.source,
     privateKeySet: Boolean(config.privateKey),
     publicKeySet: Boolean(config.publicKey),
-    /** 密钥齐全且已切到 alipay 模式，才算能真实收款 */
+    /** 密钥齐全且已切到支付宝模式，才算能真实收款 */
     ready: config.mode === "alipay" && missing.length === 0,
     missing,
     /** 回调地址是否为公网 HTTPS（支付宝要求） */

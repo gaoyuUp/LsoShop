@@ -28,10 +28,12 @@ export function PayPanel({ pay }: { pay: PayStatus }) {
                 {pay.ready ? "真实收款中" : pay.mode === "alipay" ? `配置不完整（缺 ${pay.missing.join("、")}）` : "模拟支付"}
               </span>
               {pay.mode === "alipay" && (
-                <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{pay.sandbox ? "沙箱环境" : "正式环境"}</span>
+                <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  跳转收银台 · {pay.sandbox ? "沙箱环境" : "正式环境"}
+                </span>
               )}
             </div>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">支付宝当面付参数在后台配置即可生效，换密钥、切沙箱 / 正式都不需要改代码重启。</p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">支付宝参数在后台配置即可生效，换密钥、切沙箱 / 正式都不需要改代码重启。</p>
           </div>
         </div>
 
@@ -47,8 +49,8 @@ export function PayPanel({ pay }: { pay: PayStatus }) {
             <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-foreground/10 bg-foreground/[0.015] p-3 transition has-checked:border-brand/40 has-checked:bg-brand/[0.06]">
               <input type="radio" name="payMode" value="alipay" defaultChecked={pay.mode === "alipay"} className="mt-0.5 size-3.5 accent-[var(--brand)]" />
               <span className="min-w-0">
-                <span className="block text-xs font-medium">支付宝当面付</span>
-                <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">真实收款，扫码支付成功后由异步通知自动发货</span>
+                <span className="block text-xs font-medium">支付宝网站支付（跳转收银台）</span>
+                <span className="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">电脑 / 手机跳转支付宝收银台付款，需签约「电脑网站支付 / 手机网站支付」</span>
               </span>
             </label>
           </div>
@@ -140,7 +142,7 @@ export function PayPanel({ pay }: { pay: PayStatus }) {
             />
             <span className="mt-1 block text-[12px] leading-relaxed text-muted-foreground">
               留空时自动使用上方灰字地址（由 <code className="rounded bg-foreground/[0.06] px-1 font-mono">SITE_URL</code> 拼接）。必须是公网可访问的 HTTPS 地址，支付宝无法回调 http / localhost。
-              {!pay.notifyReachable && <span className="ml-1 text-amber-600 dark:text-amber-400">当前地址不满足公网 HTTPS 条件，扫码付款后不会自动发货。</span>}
+              {!pay.notifyReachable && <span className="ml-1 text-amber-600 dark:text-amber-400">当前地址不满足公网 HTTPS 条件，付款后不会自动发货。</span>}
             </span>
           </label>
 
@@ -179,10 +181,10 @@ export function PayPanel({ pay }: { pay: PayStatus }) {
         <section className="rounded-2xl border border-foreground/[0.07] bg-background/70 p-4 text-[12px] leading-relaxed text-muted-foreground backdrop-blur">
           <h3 className="text-sm font-semibold text-foreground">接入顺序</h3>
           <ol className="mt-2.5 list-decimal space-y-1.5 pl-4">
-            <li>开放平台创建应用，签约「当面付」</li>
+            <li>开放平台创建应用，签约「电脑网站支付」「手机网站支付」</li>
             <li>用密钥工具生成密钥，上传应用公钥</li>
             <li>把 APPID、应用私钥、支付宝公钥填到左边</li>
-            <li>保存 → 连通性测试通过后切到「支付宝当面付」</li>
+            <li>保存 → 连通性测试通过后切到「支付宝网站支付（跳转收银台）」</li>
           </ol>
           <p className="mt-3 rounded-lg bg-amber-500/[0.06] px-2.5 py-2 text-[11px] text-amber-700 dark:text-amber-300">
             回调地址必须是公网 HTTPS 域名。本地联调请用 HTTPS 隧道，不能填 localhost。
