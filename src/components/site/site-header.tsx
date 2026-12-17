@@ -21,6 +21,7 @@ export function SiteHeader({
   logoUrl,
   homeHref = "/",
   radarEnabled = true,
+  hideMobileNav = false,
 }: {
   support: SupportContacts;
   agent?: { code: string; email: string; nickname: string } | null;
@@ -30,6 +31,8 @@ export function SiteHeader({
   homeHref?: string;
   /** 后台「站点设置」里的 AI 雷达开关；关闭后隐藏所有雷达入口 */
   radarEnabled?: boolean;
+  /** 商品详情等「弹窗卡片」页：移动端底部导航让位给贴底支付条 */
+  hideMobileNav?: boolean;
 }) {
   const t = useT();
   const pathname = usePathname();
@@ -122,7 +125,9 @@ export function SiteHeader({
           </nav>
         </div>
       </header>
-      <MobileBottomNav showPromote={Boolean(agent)} showRadar={radarEnabled} productsHref={productsHref} ordersHref={ordersHref} radarHref={radarHref} />
+      {!hideMobileNav && (
+        <MobileBottomNav showPromote={Boolean(agent)} showRadar={radarEnabled} productsHref={productsHref} ordersHref={ordersHref} radarHref={radarHref} />
+      )}
     </>
   );
 }

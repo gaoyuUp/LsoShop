@@ -6,7 +6,7 @@ import { getCurrentAffiliate } from "@/lib/auth/affiliate-server";
 import { resolveAgentSupport } from "@/lib/agent-context";
 import { getSiteConfig } from "@/lib/site-config";
 
-export default async function ShopLayout({ children }: LayoutProps<"/">) {
+export default async function ShopLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const [support, affiliate, site] = await Promise.all([resolveAgentSupport(), getCurrentAffiliate(), getSiteConfig()]);
   const organizationJsonLd = serializeJsonLd({
     "@context": "https://schema.org",
@@ -44,6 +44,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
       />
       <main className="flex-1">{children}</main>
       <SiteFooter siteName={site.name} logoUrl={site.logoUrl} />
+      {modal}
     </>
   );
 }

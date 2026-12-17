@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ProductDetailView } from "@/components/site/product-detail-view";
 import { getProductBySlug } from "@/lib/catalog";
-import { getAgentPricingContext } from "@/lib/agent-context";
+import { loadMainProductDetail } from "@/lib/product-detail";
 import { absoluteUrl, plainText, serializeJsonLd, siteUrl } from "@/lib/seo";
 import { getSiteConfig } from "@/lib/site-config";
 
@@ -54,10 +54,9 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
   await connection();
   const { slug } = await params;
-  const [ctx, site] = await Promise.all([getAgentPricingContext(), getSiteConfig()]);
-  const agent = ctx.affiliateId ? { affiliateId: ctx.affiliateId, priceCodeId: null } : undefined;
-  const product = await getProductBySlug(slug, agent);
-  if (!product) notFound();
+  const [detail, site] = await Promise.all([loadMainProductDetail(slug), getSiteConfig()]);
+  if (!detail) notFound();
+  const { product } = detail;
 
   const url = absoluteUrl(`/products/${product.slug}`);
   const description = plainText(
@@ -112,11 +111,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: productJsonLd }} />
-      <ProductDetailView
-        product={product}
-        priceBadge={ctx.affiliateId ? "专属价" : undefined}
-        hideCoupon={Boolean(ctx.affiliateId)}
-      />
+      <ProductDetailView {...detail} />
     </>
   );
 }

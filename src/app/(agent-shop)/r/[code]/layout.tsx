@@ -14,7 +14,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default async function AgentShopLayout({ children, params }: LayoutProps<"/r/[code]">) {
+export default async function AgentShopLayout({
+  children,
+  modal,
+  params,
+}: {
+  children: React.ReactNode;
+  modal: React.ReactNode;
+  params: Promise<{ code: string }>;
+}) {
   const { code } = await params;
   const [entry, support, affiliate, site] = await Promise.all([
     resolveAgentEntry(code),
@@ -40,6 +48,7 @@ export default async function AgentShopLayout({ children, params }: LayoutProps<
       <main className="flex-1">{children}</main>
       <SiteFooter siteName={site.name} logoUrl={site.logoUrl} />
       <AgentTracker code={code} />
+      {modal}
     </ShopThemeScope>
   );
 }

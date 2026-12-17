@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default async function OrderPage({ params, searchParams }: PageProps<"/order/[orderNo]">) {
+export default async function OrderPage({ params, searchParams, shopCode }: PageProps<"/order/[orderNo]"> & { shopCode?: string }) {
   await connection();
   const { orderNo } = await params;
   const sp = await searchParams;
@@ -26,6 +26,6 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
     return <SharedOrderView order={order} brandName={site.name} logoUrl={site.logoUrl} />;
   }
 
-  const [support, agent] = await Promise.all([resolveAgentSupport(), getCurrentAffiliate()]);
+  const [support, agent] = await Promise.all([resolveAgentSupport(shopCode), getCurrentAffiliate()]);
   return <OrderDetail orderNo={orderNo.toUpperCase()} support={support} agentLoggedIn={Boolean(agent)} />;
 }
