@@ -38,9 +38,7 @@
   border: 1px solid color-mix(in oklab, var(--brand) 26%, white);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.98),
-    inset 0 -1px 0 color-mix(in oklab, var(--brand) 12%, transparent),
-    0 2px 4px -2px rgb(15 23 42 / 0.08),
-    0 26px 52px -26px color-mix(in oklab, var(--brand) 38%, transparent);
+    inset 0 -1px 0 color-mix(in oklab, var(--brand) 12%, transparent);
   transition:
     border-color 0.3s ease,
     box-shadow 0.35s ease;
@@ -88,9 +86,7 @@
   border-color: color-mix(in oklab, var(--brand) 34%, white);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.99),
-    inset 0 -1px 0 color-mix(in oklab, var(--brand) 20%, transparent),
-    0 4px 10px -4px rgb(15 23 42 / 0.1),
-    0 32px 62px -28px color-mix(in oklab, var(--brand) 48%, transparent);
+    inset 0 -1px 0 color-mix(in oklab, var(--brand) 20%, transparent);
 }
 
 /* ---------- 商品图区：白色舞台 + 品牌色光斑 ---------- */
@@ -105,31 +101,6 @@
     inset 0 1px 0 rgb(255 255 255 / 0.95),
     inset 0 0 0 1px color-mix(in oklab, var(--brand) 8%, white);
   transition: box-shadow 0.35s ease;
-}
-
-.gpc-halo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 44%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border-radius: 999px;
-  background: radial-gradient(
-    circle at 50% 50%,
-    color-mix(in oklab, var(--gpc-a) 30%, white) 0%,
-    color-mix(in oklab, var(--gpc-a) 12%, transparent) 46%,
-    transparent 70%
-  );
-  opacity: 0.5;
-  transition:
-    opacity 0.4s ease,
-    transform 0.5s ease;
-}
-
-.gpc-card:hover .gpc-halo {
-  opacity: 0.7;
-  transform: translate(-50%, -50%) scale(1.1);
 }
 
 /* ---------- 跟随指针的高光：白色亮斑 + 品牌色斜向反光 ---------- */
@@ -159,9 +130,7 @@
 .gpc-tag {
   background: linear-gradient(135deg, color-mix(in oklab, var(--brand) 20%, white), color-mix(in oklab, var(--brand-2) 16%, white));
   color: color-mix(in oklab, var(--brand) 86%, black);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.85),
-    0 6px 14px -8px color-mix(in oklab, var(--brand) 55%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85);
 }
 
 /* 3D 景深：图区、文案、标签分层浮起 */
@@ -182,9 +151,7 @@
   backdrop-filter: blur(24px) saturate(165%);
   -webkit-backdrop-filter: blur(24px) saturate(165%);
   border: 1px solid var(--glass-border);
-  box-shadow:
-    inset 0 1px 0 var(--glass-highlight),
-    var(--shadow-card);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 .dark .gpc-bg::before,
@@ -196,29 +163,12 @@
   border-color: color-mix(in oklab, var(--brand) 34%, transparent);
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
-    inset 0 0 0 1px color-mix(in oklab, var(--brand) 12%, transparent),
-    0 26px 54px -30px color-mix(in oklab, var(--brand) 55%, transparent),
-    var(--shadow-card);
+    inset 0 0 0 1px color-mix(in oklab, var(--brand) 12%, transparent);
 }
 
 .dark .gpc-media {
   background: color-mix(in oklab, var(--foreground) 5%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 5%, transparent);
-}
-
-.dark .gpc-halo {
-  background: radial-gradient(
-    circle at 50% 50%,
-    color-mix(in oklab, var(--brand) 22%, transparent) 0%,
-    color-mix(in oklab, var(--brand-2) 12%, transparent) 46%,
-    transparent 72%
-  );
-  opacity: 0.5;
-}
-
-.dark .gpc-card:hover .gpc-halo {
-  opacity: 0.65;
-  transform: translate(-50%, -50%) scale(1.12);
 }
 
 .dark .gpc-glare {

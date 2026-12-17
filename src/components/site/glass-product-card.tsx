@@ -72,7 +72,6 @@ export function GlassProductCard({
 
         {/* 商品图区 */}
         <div className="gpc-media relative overflow-hidden">
-          <span className="gpc-halo" aria-hidden />
           <div className="relative z-10 grid aspect-[16/10] place-items-center">
             {product.image ? (
               // eslint-disable-next-line @next/next/no-img-element
