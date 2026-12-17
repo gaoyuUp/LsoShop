@@ -19,7 +19,7 @@ export function GlassProductCard({
   product,
   href,
   index = 0,
-  badge = "专属价",
+  badge = "专属优惠价",
 }: {
   product: PublicProduct;
   href: string;
@@ -124,7 +124,7 @@ export function GlassProductCard({
                 {product.variants.length > 1 && <span className="ml-0.5 text-[10px] font-normal text-muted-foreground">{t.product.from}</span>}
               </div>
               {product.compareAtPriceCents > product.minPriceCents && (
-                <div className="text-[10px] text-muted-foreground line-through">¥{formatPrice(product.compareAtPriceCents)}</div>
+                <div className="text-[11px] font-medium text-muted-foreground/85 line-through">¥{formatPrice(product.compareAtPriceCents)}</div>
               )}
             </div>
             <span className="gpc-chip gpc-tag shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium">{badge}</span>

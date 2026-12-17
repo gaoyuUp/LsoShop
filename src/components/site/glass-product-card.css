@@ -40,7 +40,7 @@
     inset 0 1px 0 rgb(255 255 255 / 0.98),
     inset 0 -1px 0 color-mix(in oklab, var(--brand) 12%, transparent),
     0 2px 4px -2px rgb(15 23 42 / 0.08),
-    0 26px 52px -26px color-mix(in oklab, var(--brand) 55%, transparent);
+    0 26px 52px -26px color-mix(in oklab, var(--brand) 38%, transparent);
   transition:
     border-color 0.3s ease,
     box-shadow 0.35s ease;
@@ -90,7 +90,7 @@
     inset 0 1px 0 rgb(255 255 255 / 0.99),
     inset 0 -1px 0 color-mix(in oklab, var(--brand) 20%, transparent),
     0 4px 10px -4px rgb(15 23 42 / 0.1),
-    0 32px 62px -28px color-mix(in oklab, var(--brand) 70%, transparent);
+    0 32px 62px -28px color-mix(in oklab, var(--brand) 48%, transparent);
 }
 
 /* ---------- 商品图区：白色舞台 + 品牌色光斑 ---------- */
@@ -100,10 +100,10 @@
   overflow: hidden;
   border-radius: 16px;
   transform: translateZ(26px);
-  background: linear-gradient(160deg, rgb(255 255 255 / 0.96) 0%, color-mix(in oklab, var(--gpc-a) 30%, white) 100%);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.98) 0%, color-mix(in oklab, var(--gpc-a) 12%, white) 100%);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.95),
-    inset 0 0 0 1px color-mix(in oklab, var(--brand) 10%, white);
+    inset 0 0 0 1px color-mix(in oklab, var(--brand) 8%, white);
   transition: box-shadow 0.35s ease;
 }
 
@@ -117,18 +117,18 @@
   border-radius: 999px;
   background: radial-gradient(
     circle at 50% 50%,
-    color-mix(in oklab, var(--gpc-a) 50%, white) 0%,
-    color-mix(in oklab, var(--gpc-a) 22%, transparent) 46%,
+    color-mix(in oklab, var(--gpc-a) 30%, white) 0%,
+    color-mix(in oklab, var(--gpc-a) 12%, transparent) 46%,
     transparent 70%
   );
-  opacity: 0.6;
+  opacity: 0.5;
   transition:
     opacity 0.4s ease,
     transform 0.5s ease;
 }
 
 .gpc-card:hover .gpc-halo {
-  opacity: 0.85;
+  opacity: 0.7;
   transform: translate(-50%, -50%) scale(1.1);
 }
 
@@ -155,7 +155,7 @@
   opacity: 1;
 }
 
-/* ---------- 专属价标签：渐变胶囊 ---------- */
+/* ---------- 价格标签（代理价 / 专属优惠价）：渐变胶囊 ---------- */
 .gpc-tag {
   background: linear-gradient(135deg, color-mix(in oklab, var(--brand) 20%, white), color-mix(in oklab, var(--brand-2) 16%, white));
   color: color-mix(in oklab, var(--brand) 86%, black);
@@ -197,7 +197,7 @@
   box-shadow:
     inset 0 1px 0 var(--glass-highlight),
     inset 0 0 0 1px color-mix(in oklab, var(--brand) 12%, transparent),
-    0 26px 54px -30px var(--brand),
+    0 26px 54px -30px color-mix(in oklab, var(--brand) 55%, transparent),
     var(--shadow-card);
 }
 
@@ -209,15 +209,16 @@
 .dark .gpc-halo {
   background: radial-gradient(
     circle at 50% 50%,
-    color-mix(in oklab, var(--brand) 40%, transparent) 0%,
-    color-mix(in oklab, var(--brand-2) 24%, transparent) 46%,
+    color-mix(in oklab, var(--brand) 22%, transparent) 0%,
+    color-mix(in oklab, var(--brand-2) 12%, transparent) 46%,
     transparent 72%
   );
-  opacity: 0.8;
+  opacity: 0.5;
 }
 
 .dark .gpc-card:hover .gpc-halo {
-  transform: translate(-50%, -50%) scale(1.14);
+  opacity: 0.65;
+  transform: translate(-50%, -50%) scale(1.12);
 }
 
 .dark .gpc-glare {

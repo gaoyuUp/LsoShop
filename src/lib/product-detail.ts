@@ -14,23 +14,26 @@ export async function loadMainProductDetail(slug: string) {
   if (!product) return null;
   return {
     product,
-    priceBadge: ctx.affiliateId ? "专属价" : undefined,
+    // 主站：登录代理看到的是自己的代理价，访客不显示标签
+    priceBadge: ctx.affiliateId ? "代理价" : undefined,
     hideCoupon: Boolean(ctx.affiliateId),
   };
 }
 
 export async function loadAgentProductDetail(code: string, slug: string, priceCode = "") {
-  const shop = await getAgentShop(code, priceCode || undefined);
+  const [shop, ctx] = await Promise.all([getAgentShop(code, priceCode || undefined), getAgentPricingContext()]);
   if ("invalid" in shop) return null;
   const product = await getProductBySlug(slug, {
     affiliateId: shop.affiliate.id,
     priceCodeId: shop.priceCode?.id ?? null,
   });
   if (!product) return null;
+  // 店铺主人自己登录查看 = 代理价；分享链接被其他人打开 = 专属优惠价
+  const isOwner = ctx.affiliateId === shop.affiliate.id;
   return {
     product,
     homeHref: `/r/${shop.entryCode}`,
-    priceBadge: shop.priceCode?.name ? `价位码 · ${shop.priceCode.name}` : "专属价",
+    priceBadge: isOwner ? "代理价" : "专属优惠价",
     couponCode: shop.priceCode?.code ?? shop.affiliate.code,
     couponLabel: shop.priceCode?.name ? `价位码 · ${shop.priceCode.name}` : "代理专属价",
     orderRef: shop.entryCode,

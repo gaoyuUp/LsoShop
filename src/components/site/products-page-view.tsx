@@ -11,6 +11,7 @@ export function ProductsPageView({
   entryCode,
   priceNote,
   priceCodeName,
+  priceBadge,
 }: {
   products: PublicProduct[];
   /** 代理入口码：有值时商品详情走 /r/:code/products/:slug，保持专属价 */
@@ -19,6 +20,8 @@ export function ProductsPageView({
   priceNote?: string;
   /** 当前价位码名称（可选） */
   priceCodeName?: string;
+  /** 商品卡价格标签：代理登录「代理价」、分享链接「专属优惠价」、主站访客不传 */
+  priceBadge?: string;
 }) {
   const t = getDictionary();
   const inStock = products.length > 0;
@@ -48,7 +51,7 @@ export function ProductsPageView({
         </div>
       )}
 
-      {inStock ? <ProductGrid products={products} entryCode={entryCode} /> : <div className="glass rounded-3xl py-20 text-center text-sm text-muted-foreground">暂无在售商品</div>}
+      {inStock ? <ProductGrid products={products} entryCode={entryCode} priceBadge={priceBadge} /> : <div className="glass rounded-3xl py-20 text-center text-sm text-muted-foreground">暂无在售商品</div>}
     </div>
   );
 }

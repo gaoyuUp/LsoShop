@@ -5,7 +5,15 @@ import { cn } from "@/lib/utils";
 import { FolderProductCard } from "./folder-product-card";
 import { GlassProductCard } from "./glass-product-card";
 
-export function ProductGrid({ products, entryCode }: { products: PublicProduct[]; entryCode?: string }) {
+export function ProductGrid({
+  products,
+  entryCode,
+  priceBadge,
+}: {
+  products: PublicProduct[];
+  entryCode?: string;
+  priceBadge?: string;
+}) {
   const categories = useMemo(() => {
     const map = new Map<number, { id: number; name: string; count: number; sort: number }>();
     for (const p of products) {
@@ -34,13 +42,13 @@ export function ProductGrid({ products, entryCode }: { products: PublicProduct[]
       {agentShop ? (
         <div className="grid grid-cols-2 gap-3 max-[359px]:grid-cols-1 sm:gap-5 lg:grid-cols-4">
           {visible.map((p, i) => (
-            <GlassProductCard key={p.id} product={p} index={i} href={`/r/${entryCode}/products/${p.slug}`} />
+            <GlassProductCard key={p.id} product={p} index={i} href={`/r/${entryCode}/products/${p.slug}`} badge={priceBadge} />
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-x-3 gap-y-2 max-[359px]:grid-cols-1 sm:gap-x-4 sm:gap-y-3 lg:grid-cols-4">
           {visible.map((p, i) => (
-            <FolderProductCard key={p.id} product={p} index={i} href={`/products/${p.slug}`} />
+            <FolderProductCard key={p.id} product={p} index={i} href={`/products/${p.slug}`} priceBadge={priceBadge} />
           ))}
         </div>
       )}

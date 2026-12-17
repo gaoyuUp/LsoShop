@@ -55,7 +55,7 @@ function StorefrontPreview({ theme, storeName }: { theme: ShopTheme | null; stor
               <div className="mt-1 h-1.5 w-1/2 rounded-full bg-foreground/10" />
               <div className="mt-2 flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-brand">¥{i === 0 ? "16.50" : "2.00"}</span>
-                <span className="rounded-full bg-brand/15 px-1.5 py-0.5 text-[8px] text-brand">专属价</span>
+                <span className="rounded-full bg-brand/15 px-1.5 py-0.5 text-[8px] text-brand">专属优惠价</span>
               </div>
             </div>
           ))}

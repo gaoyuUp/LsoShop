@@ -51,18 +51,30 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   const sp = await searchParams;
   const refCode = normalizeAgentRef(typeof sp.ref === "string" ? sp.ref : "");
   const priceCodeValue = typeof sp.pc === "string" ? sp.pc : "";
+  const ctx = await getAgentPricingContext();
 
   if (refCode) {
     const shop = await getAgentShop(refCode, priceCodeValue || undefined);
     if (!("invalid" in shop)) {
-      return <ProductsPageView products={shop.products} entryCode={shop.entryCode} priceNote={t.agent.priceNote} priceCodeName={shop.priceCode ? shop.priceCode.name || shop.priceCode.code : ""} />;
+      // 店铺主人自己打开分享链接 = 代理价；其他人打开 = 专属优惠价
+      const isOwner = ctx.affiliateId === shop.affiliate.id;
+      return (
+        <ProductsPageView
+          products={shop.products}
+          entryCode={shop.entryCode}
+          priceNote={t.agent.priceNote}
+          priceCodeName={shop.priceCode ? shop.priceCode.name || shop.priceCode.code : ""}
+          priceBadge={isOwner ? "代理价" : "专属优惠价"}
+        />
+      );
     }
     // 码无效不报错：退回平台价，避免分享出去的旧链接变成死链
   }
 
-  const ctx = await getAgentPricingContext();
   const agent = ctx.affiliateId ? { affiliateId: ctx.affiliateId, priceCodeId: null } : undefined;
   const products = await getListedProducts(agent);
+  // 登录代理展示「代理价」标签；未登录访客只展示主站价，无标签
+  const priceBadge = ctx.affiliateId ? "代理价" : undefined;
 
   // 干净地址才输出商品清单结构化数据；带推广码的页面不参与收录
   const itemListJsonLd =
@@ -83,7 +95,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   return (
     <>
       {itemListJsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: itemListJsonLd }} />}
-      <ProductsPageView products={products} />
+      <ProductsPageView products={products} priceBadge={priceBadge} />
     </>
   );
 }

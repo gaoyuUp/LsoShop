@@ -18,7 +18,18 @@ function fanSlot(index: number, count: number) {
   return count <= 1 ? 0 : (index / (count - 1)) * 2 - 1;
 }
 
-export function FolderProductCard({ product, index, href }: { product: PublicProduct; index: number; href: string }) {
+export function FolderProductCard({
+  product,
+  index,
+  href,
+  priceBadge,
+}: {
+  product: PublicProduct;
+  index: number;
+  href: string;
+  /** 价格标签：登录代理展示「代理价」，访客不传 */
+  priceBadge?: string;
+}) {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const filesId = useId();
@@ -142,6 +153,7 @@ export function FolderProductCard({ product, index, href }: { product: PublicPro
                 {product.compareAtPriceCents > product.minPriceCents && (
                   <span className="fpc-compare">¥{formatPrice(product.compareAtPriceCents)}</span>
                 )}
+                {priceBadge && <span className="fpc-price-badge">{priceBadge}</span>}
               </div>
               <div className="fpc-meta">
                 <span className={`fpc-stock-dot ${stockDot}`} />
@@ -209,6 +221,7 @@ export function FolderProductCard({ product, index, href }: { product: PublicPro
           {product.compareAtPriceCents > product.minPriceCents && (
             <span className="fpc-compare">¥{formatPrice(product.compareAtPriceCents)}</span>
           )}
+          {priceBadge && <span className="fpc-price-badge">{priceBadge}</span>}
         </div>
         <div className="fpc-mobile-meta">
           <span className={`fpc-stock-dot ${stockDot}`} />
