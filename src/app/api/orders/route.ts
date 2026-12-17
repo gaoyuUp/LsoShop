@@ -19,12 +19,12 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: "参数不正确" }, 400);
 
-  // 价格归因只认本次下单携带的优惠码；未带码时按主站最高价。
-  // 已登录代理在自己主站下单时使用自己的推广码，保留自购价。
+  // 价格归因：带优惠码（代理店铺详情会自动带入）按码结算；
+  // 未带码时：登录代理在主站自购按后台设定的售价（代理价）结算，普通访客按主站价。
   const store = await cookies();
   const src = (store.get(AFF_COOKIE)?.value ?? "").split(":").slice(2).join(":") || undefined;
   const buyer = await getCurrentAffiliate();
-  const couponCode = parsed.data.couponCode.trim().toUpperCase() || buyer?.code || "";
+  const couponCode = parsed.data.couponCode.trim().toUpperCase();
 
   try {
     const result = await createOrder({

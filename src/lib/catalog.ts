@@ -47,7 +47,7 @@ export type PublicProduct = {
   validityDays: number;
   variants: PublicVariant[];
   minPriceCents: number;
-  /** 最低价规格对应的原价；主站最高价或代理价与最高价一致时为 0 */
+  /** 最低价规格对应的划线主站价；主站价与最低价一致时为 0 */
   compareAtPriceCents: number;
   totalStock: number | null;
 };
@@ -55,7 +55,7 @@ export type PublicProduct = {
 /** 代理视角：把可见规格价格替换为代理客户价（未设价 / 规格不参与代理销售时保持系统价） */
 type AgentShopContext = { affiliateId: number; priceCodeId: number | null };
 
-async function load(where?: ReturnType<typeof eq>, agent?: AgentShopContext) {
+async function load(where?: ReturnType<typeof eq>, agent?: AgentShopContext, agentBase = false) {
   await releaseExpiredOrders();
   const list = await db
     .select()
@@ -86,11 +86,13 @@ async function load(where?: ReturnType<typeof eq>, agent?: AgentShopContext) {
         const info = agentMap?.get(v.id);
         const listPriceCents = v.originalPriceCents > 0 ? Math.max(v.originalPriceCents, v.priceCents) : v.priceCents;
         const useAgentPrice = Boolean(agentMap && v.affiliateEnabled && info);
+        // 登录代理看主站：价格取后台设定的售价（系统售价），划线主站价；不套用代理客户价
+        const agentBasePrice = v.affiliateEnabled ? v.priceCents : listPriceCents;
         return {
           id: v.id,
           name: v.name,
           description: v.description,
-          priceCents: useAgentPrice && info ? info.priceCents : listPriceCents,
+          priceCents: agentBase ? agentBasePrice : useAgentPrice && info ? info.priceCents : listPriceCents,
           originalPriceCents: v.originalPriceCents,
           listPriceCents,
           minQuantity: v.minQuantity,
@@ -138,9 +140,12 @@ async function load(where?: ReturnType<typeof eq>, agent?: AgentShopContext) {
 
 export const getListedProducts = (agent?: AgentShopContext) => load(undefined, agent);
 
+/** 主站登录代理视角：展示后台设定的售价（系统售价）并划线主站价，不套用代理客户价 */
+export const getAgentBaseProducts = () => load(undefined, undefined, true);
+
 /** 同一请求内 metadata 与页面共用，避免重复查询。 */
-export const getProductBySlug = cache(async (slug: string, agent?: AgentShopContext) => {
-  const [p] = await load(eq(products.slug, slug), agent);
+export const getProductBySlug = cache(async (slug: string, agent?: AgentShopContext, agentBase = false) => {
+  const [p] = await load(eq(products.slug, slug), agent, agentBase);
   return p ?? null;
 });
 

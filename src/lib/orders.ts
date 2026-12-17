@@ -153,7 +153,7 @@ async function resolveOrderAttribution(
     variantId: number;
     buyerAffiliateId?: number | null;
   },
-  variant: { priceCents: number; originalPriceCents: number; affiliateCostCents: number },
+  variant: { priceCents: number; originalPriceCents: number; affiliateCostCents: number; affiliateEnabled: boolean },
 ): Promise<OrderAttribution> {
   const src = (input.src ?? "").slice(0, 40);
   const listPriceCents =
@@ -172,7 +172,31 @@ async function resolveOrderAttribution(
     priceCodeId: null as number | null,
   };
   const code = (input.affiliateCode ?? "").trim().toUpperCase();
-  if (!code) return base;
+  if (!code) {
+    // 主站登录代理自购：未带优惠码时按后台设定的售价（系统售价）结算，记为自购单
+    if (input.buyerAffiliateId != null && variant.affiliateEnabled) {
+      const { getAffiliateById, getPromoSettings } = await import("@/lib/affiliate");
+      const buyer = await getAffiliateById(input.buyerAffiliateId);
+      if (buyer && buyer.status === "active") {
+        const settings = await getPromoSettings();
+        const unitPriceCents = variant.priceCents;
+        const commissionCents = Math.max(0, Math.round(((unitPriceCents - fallbackCost) * settings.commissionRate) / 100));
+        return {
+          orderType: "self",
+          affiliateId: buyer.id,
+          affiliateCode: buyer.code,
+          priceCodeValue: "",
+          src,
+          unitPriceCents,
+          systemPriceCents: variant.priceCents,
+          costPriceCents: fallbackCost,
+          commissionCents,
+          priceCodeId: null,
+        };
+      }
+    }
+    return base;
+  }
 
   const { getAffiliateByCode, resolvePriceCode, effectivePriceFor, getPromoSettings, AffiliateError } = await import(
     "@/lib/affiliate"
@@ -253,7 +277,7 @@ export async function createOrder(input: CreateOrderInput) {
     }
   }
 
-  // 推广归因：优惠码服务端重新校验，未带优惠码时按主站最高价
+  // 推广归因：优惠码服务端重新校验；未带优惠码时登录代理按代理价自购，普通访客按主站价
   const attribution = await resolveOrderAttribution(
     {
       affiliateCode: couponAffiliateCode,

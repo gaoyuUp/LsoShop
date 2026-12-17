@@ -9,31 +9,31 @@ import { getProductBySlug } from "@/lib/catalog";
  */
 export async function loadMainProductDetail(slug: string) {
   const ctx = await getAgentPricingContext();
-  const agent = ctx.affiliateId ? { affiliateId: ctx.affiliateId, priceCodeId: null } : undefined;
-  const product = await getProductBySlug(slug, agent);
+  const isAgent = Boolean(ctx.affiliateId);
+  // 主站：访客看主站价（划线原价口径）；登录代理看后台设定的售价（划线主站价）并带「代理价」标签，
+  // 不套用代理自己设定的客户价（那只在 /r/:code 店铺链接里展示）
+  const product = await getProductBySlug(slug, undefined, isAgent);
   if (!product) return null;
   return {
     product,
-    // 主站：登录代理看到的是自己的代理价，访客不显示标签
-    priceBadge: ctx.affiliateId ? "代理价" : undefined,
-    hideCoupon: Boolean(ctx.affiliateId),
+    priceBadge: isAgent ? "代理价" : undefined,
+    hideCoupon: isAgent,
   };
 }
 
 export async function loadAgentProductDetail(code: string, slug: string, priceCode = "") {
-  const [shop, ctx] = await Promise.all([getAgentShop(code, priceCode || undefined), getAgentPricingContext()]);
+  const shop = await getAgentShop(code, priceCode || undefined);
   if ("invalid" in shop) return null;
   const product = await getProductBySlug(slug, {
     affiliateId: shop.affiliate.id,
     priceCodeId: shop.priceCode?.id ?? null,
   });
   if (!product) return null;
-  // 店铺主人自己登录查看 = 代理价；分享链接被其他人打开 = 专属优惠价
-  const isOwner = ctx.affiliateId === shop.affiliate.id;
   return {
     product,
     homeHref: `/r/${shop.entryCode}`,
-    priceBadge: isOwner ? "代理价" : "专属优惠价",
+    // 店铺链接无论谁打开都展示「专属优惠价」
+    priceBadge: "专属优惠价",
     couponCode: shop.priceCode?.code ?? shop.affiliate.code,
     couponLabel: shop.priceCode?.name ? `价位码 · ${shop.priceCode.name}` : "代理专属价",
     orderRef: shop.entryCode,

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ProductsPageView } from "@/components/site/products-page-view";
 import { getDictionary } from "@/i18n";
 import { getAgentShop } from "@/lib/affiliate";
-import { getAgentPricingContext } from "@/lib/agent-context";
 import { getSiteConfig } from "@/lib/site-config";
 
 export async function generateMetadata({ params }: PageProps<"/r/[code]">): Promise<Metadata> {
@@ -33,7 +32,7 @@ export default async function AgentShopPage({ params, searchParams }: PageProps<
   // 价位码参数；渠道 src 由 layout 的访问埋点读取
   const priceCodeValue = typeof sp.pc === "string" ? sp.pc : "";
 
-  const [shop, ctx] = await Promise.all([getAgentShop(code, priceCodeValue || undefined), getAgentPricingContext()]);
+  const shop = await getAgentShop(code, priceCodeValue || undefined);
   if ("invalid" in shop) {
     // 无效码不产生归属；getAgentContext / 下单接口都会再次校验，不会算到错误代理
     const reason = shop.reason === "disabled" ? t.agent.disabledCode : t.agent.invalidCode;
@@ -50,15 +49,14 @@ export default async function AgentShopPage({ params, searchParams }: PageProps<
     );
   }
 
-  // 店铺主人自己登录打开 = 代理价；分享链接被其他人打开 = 专属优惠价
-  const priceBadge = ctx.affiliateId === shop.affiliate.id ? "代理价" : "专属优惠价";
+  // 店铺链接无论代理是否登录，都展示代理自己设定的客户价 + 「专属优惠价」标签
   return (
     <ProductsPageView
       products={shop.products}
       entryCode={shop.entryCode}
       priceNote={t.agent.priceNote}
       priceCodeName={shop.priceCode ? shop.priceCode.name || shop.priceCode.code : ""}
-      priceBadge={priceBadge}
+      priceBadge="专属优惠价"
     />
   );
 }
