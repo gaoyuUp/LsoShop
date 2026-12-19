@@ -19,6 +19,7 @@ import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { readFlash } from "@/lib/flash";
 import { FlashBanner } from "@/components/flash-banner";
 import { Pagination } from "@/components/admin/pagination";
+import { VariantQuickEdit } from "@/components/admin/variant-quick-edit";
 import {
   deleteProductAction,
   duplicateProductAction,
@@ -162,7 +163,7 @@ export default async function AdminProductsPage({
 
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     <div className="rounded-lg bg-foreground/[0.025] px-2 py-1.5">
-                      <div className="text-[11px] text-muted-foreground">起售价</div>
+                      <div className="text-[11px] text-muted-foreground">系统起售价</div>
                       <div className="mt-0.5 font-mono text-xs font-semibold">
                         {p.variants.length ? `¥${formatPrice(p.minPriceCents)}` : "—"}
                       </div>
@@ -180,18 +181,17 @@ export default async function AdminProductsPage({
               </div>
 
               {p.variants.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
                   {p.variants.map((v) => (
-                    <span
-                      key={v.id}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-foreground/[0.07] bg-foreground/[0.02] px-2 py-1 text-[12px]"
-                    >
-                      <span className={cn("size-1.5 rounded-full", v.listed ? "bg-emerald-500" : "bg-foreground/25")} />
-                      <span className="max-w-[140px] truncate">{v.name}</span>
-                      <span className="font-mono text-muted-foreground">¥{formatPrice(v.priceCents)}</span>
-                      <span className="font-mono text-muted-foreground">· {v.deliveryMode === "auto" ? `${v.stock}份` : "人工"}</span>
-                    </span>
+                    <VariantQuickEdit key={v.id} variant={v} productName={p.name} />
                   ))}
+                  <Link
+                    href={`/admin/products/${p.id}?tab=variants`}
+                    className="inline-flex items-center gap-1 rounded-full border border-dashed border-foreground/15 px-2 py-1 text-[12px] text-muted-foreground transition hover:border-brand/40 hover:text-brand"
+                  >
+                    <Pencil className="size-2.5" />
+                    编辑规格
+                  </Link>
                 </div>
               )}
 

@@ -36,12 +36,12 @@ async function productSlug(productId: number) {
 export async function createVariantAction(fd: FormData) {
   await requireAdmin();
   const productId = int(fd, "productId");
-  if (!productId) return await flashRedirect(`${"/admin/products"}#variants`, "error", "参数错误");
+  if (!productId) return await flashRedirect("/admin/products", "error", "参数错误");
 
   const name = text(fd, "name", 120);
   const price = cents(fd, "price");
-  if (!name) return await flashRedirect(`${`/admin/products/${productId}`}#variants`, "error", "请填写规格名称");
-  if (price === null) return await flashRedirect(`${`/admin/products/${productId}`}#variants`, "error", "请填写正确的价格");
+  if (!name) return await flashRedirect(`${`/admin/products/${productId}`}?tab=variants#variants`, "error", "请填写规格名称");
+  if (price === null) return await flashRedirect(`${`/admin/products/${productId}`}?tab=variants#variants`, "error", "请填写正确的价格");
 
   const minQ = Math.max(1, Math.min(999, int(fd, "minQuantity", 1)));
   const maxQ = Math.max(minQ, Math.min(999, int(fd, "maxQuantity", 10)));
@@ -66,7 +66,7 @@ export async function createVariantAction(fd: FormData) {
   const slug = await productSlug(productId);
   refresh(productId);
   if (slug) revalidatePath(`/products/${slug}`);
-  return await flashRedirect(`/admin/products/${productId}#variants`, "ok", "规格已保存");
+  return await flashRedirect(`/admin/products/${productId}?tab=variants#variants`, "ok", "规格已保存");
 }
 
 export async function updateVariantAction(fd: FormData) {
@@ -76,10 +76,16 @@ export async function updateVariantAction(fd: FormData) {
   const [variant] = await db.select().from(productVariants).where(eq(productVariants.id, id));
   if (!variant) redirect("/admin/products");
 
+  const rawReturnTo = String(fd.get("returnTo") ?? "").trim();
+  const returnTo =
+    rawReturnTo === "/admin/products" || rawReturnTo.startsWith("/admin/products?")
+      ? rawReturnTo
+      : `/admin/products/${variant.productId}?tab=variants#variants`;
+
   const name = text(fd, "name", 120);
   const price = cents(fd, "price");
-  if (!name) return await flashRedirect(`${`/admin/products/${variant.productId}`}#variants`, "error", "请填写规格名称");
-  if (price === null) return await flashRedirect(`${`/admin/products/${variant.productId}`}#variants`, "error", "请填写正确的价格");
+  if (!name) return await flashRedirect(returnTo, "error", "请填写规格名称");
+  if (price === null) return await flashRedirect(returnTo, "error", "请填写正确的价格");
 
   const minQ = Math.max(1, Math.min(999, int(fd, "minQuantity", 1)));
   const maxQ = Math.max(minQ, Math.min(999, int(fd, "maxQuantity", 10)));
@@ -105,7 +111,7 @@ export async function updateVariantAction(fd: FormData) {
   const slug = await productSlug(variant.productId);
   refresh(variant.productId);
   if (slug) revalidatePath(`/products/${slug}`);
-  return await flashRedirect(`/admin/products/${variant.productId}#variants`, "ok", "规格已保存");
+  return await flashRedirect(returnTo, "ok", "规格已保存");
 }
 
 export async function toggleVariantListedAction(fd: FormData) {
@@ -133,5 +139,5 @@ export async function deleteVariantAction(fd: FormData) {
   const slug = await productSlug(variant.productId);
   refresh(variant.productId);
   if (slug) revalidatePath(`/products/${slug}`);
-  return await flashRedirect(`/admin/products/${variant.productId}#variants`, "ok", "规格已保存");
+  return await flashRedirect(`/admin/products/${variant.productId}?tab=variants#variants`, "ok", "规格已保存");
 }

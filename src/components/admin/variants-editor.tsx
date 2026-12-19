@@ -37,7 +37,7 @@ export function VariantsEditor({
             </span>
           </h3>
           <p className="mt-1 text-[13px] text-muted-foreground">
-            每个规格独立定价、独立库存。主站按划线原价展示；代理价区间为系统售价～划线原价。自动发货的规格需要有可售库存。
+            每个规格独立定价、独立库存。售价即系统价；主站按「划线原价 / 主站价」展示（未填则按售价）；代理价区间为拿货价（代理成本价，未填等于系统价）～ 划线原价 / 主站价。自动发货的规格需要有可售库存。
           </p>
         </div>
         <div className="flex items-center gap-3 text-[12px] text-muted-foreground">
@@ -108,7 +108,7 @@ export function VariantsEditor({
                   <input name="description" defaultValue={v.description} maxLength={255} className={input} placeholder="1 个账号 · 10 亿额度" />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[12px] font-medium text-muted-foreground">售价（元）</span>
+                  <span className="mb-1 block text-[12px] font-medium text-muted-foreground">售价 / 系统价（元）</span>
                   <div className="relative">
                     <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground">¥</span>
                     <input
@@ -121,6 +121,7 @@ export function VariantsEditor({
                       className={cn(input, "pl-6 font-mono")}
                     />
                   </div>
+                  <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">系统价：代理未单独设价时的默认客户价，也是代理拿货价的默认值。</span>
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-muted-foreground">划线原价 / 主站价（元）</span>
@@ -136,6 +137,7 @@ export function VariantsEditor({
                       className={cn(input, "pl-6 font-mono")}
                     />
                   </div>
+                  <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">主站展示的价格，也是代理可设定的最高价；不填则主站按售价展示。</span>
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-muted-foreground">每单最少</span>
@@ -146,8 +148,9 @@ export function VariantsEditor({
                   <input name="maxQuantity" type="number" min="1" max="999" defaultValue={v.maxQuantity} className={cn(input, "font-mono")} />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[12px] font-medium text-muted-foreground">代理成本价（元）</span>
-                  <input name="affiliateCost" type="number" step="0.01" min="0" defaultValue={v.affiliateCostCents ? (v.affiliateCostCents / 100).toFixed(2) : ""} placeholder="0 = 系统售价" className={cn(input, "font-mono")} />
+                  <span className="mb-1 block text-[12px] font-medium text-muted-foreground">代理成本价 / 拿货价（元）</span>
+                  <input name="affiliateCost" type="number" step="0.01" min="0" defaultValue={v.affiliateCostCents ? (v.affiliateCostCents / 100).toFixed(2) : ""} placeholder="不填 = 系统价" className={cn(input, "font-mono")} />
+                  <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">代理拿货价格，也是代理可设定的最低价；不填等于系统价。</span>
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-[12px] font-medium text-muted-foreground">交付方式</span>
@@ -221,11 +224,12 @@ export function VariantsEditor({
                 <input name="description" maxLength={255} className={input} placeholder="1 个账号 · 28 天质保" />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-muted-foreground">售价（元）</span>
+                <span className="mb-1 block text-[12px] font-medium text-muted-foreground">售价 / 系统价（元）</span>
                 <div className="relative">
                   <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground">¥</span>
                   <input name="price" type="number" step="0.01" min="0" required placeholder="0.00" className={cn(input, "pl-6 font-mono")} />
                 </div>
+                <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">系统价：代理未单独设价时的默认客户价，也是代理拿货价的默认值。</span>
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-muted-foreground">划线原价 / 主站价（元）</span>
@@ -233,6 +237,7 @@ export function VariantsEditor({
                   <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground">¥</span>
                   <input name="originalPrice" type="number" step="0.01" min="0" placeholder="选填" className={cn(input, "pl-6 font-mono")} />
                 </div>
+                <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">主站展示的价格，也是代理可设定的最高价；不填则主站按售价展示。</span>
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-muted-foreground">每单最少</span>
@@ -243,8 +248,9 @@ export function VariantsEditor({
                 <input name="maxQuantity" type="number" min="1" max="999" defaultValue={10} className={cn(input, "font-mono")} />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-muted-foreground">代理成本价（元）</span>
-                <input name="affiliateCost" type="number" step="0.01" min="0" placeholder="0 = 系统售价" className={cn(input, "font-mono")} />
+                <span className="mb-1 block text-[12px] font-medium text-muted-foreground">代理成本价 / 拿货价（元）</span>
+                <input name="affiliateCost" type="number" step="0.01" min="0" placeholder="不填 = 系统价" className={cn(input, "font-mono")} />
+                <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">代理拿货价格，也是代理可设定的最低价；不填等于系统价。</span>
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-muted-foreground">交付方式</span>

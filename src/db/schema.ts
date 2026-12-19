@@ -91,9 +91,9 @@ export const productVariants = mysqlTable(
     productId: int("product_id").notNull(),
     name: varchar("name", { length: 120 }).notNull(),
     description: varchar("description", { length: 255 }).notNull().default(""),
-    /** 单价（分），系统公开价 */
+    /** 售价 / 系统价（分）：代理未单独设价时的默认客户价，也是代理拿货价的默认值 */
     priceCents: int("price_cents").notNull(),
-    /** 划线原价（分），0 表示不显示 */
+    /** 划线原价 / 主站价（分）：主站展示价格，也是代理可设定的最高价；0 表示未设置（主站按售价展示） */
     originalPriceCents: int("original_price_cents").notNull().default(0),
     minQuantity: int("min_quantity").notNull().default(1),
     maxQuantity: int("max_quantity").notNull().default(10),
@@ -103,7 +103,7 @@ export const productVariants = mysqlTable(
     sort: int("sort").notNull().default(0),
     /** 是否参与代理销售 */
     affiliateEnabled: boolean("affiliate_enabled").notNull().default(true),
-    /** 代理成本价/客户价下限（分），0 = 以系统售价为下限 */
+    /** 代理成本价 / 拿货价（分）：代理拿货价格，也是代理可设定的最低价；0 = 等于售价（系统价） */
     affiliateCostCents: int("affiliate_cost_cents").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -276,6 +276,8 @@ export const affiliates = mysqlTable(
     telegram: varchar("telegram", { length: 191 }).notNull().default(""),
     /** 店铺背景主题 id（见 lib/shop-themes.ts）；空 = 跟随平台默认 */
     shopTheme: varchar("shop_theme", { length: 32 }).notNull().default(""),
+    /** 推广中心导航位置：left = 左侧栏，top = 顶部横向（内容居中） */
+    promoteNav: varchar("promote_nav", { length: 16 }).notNull().default("left"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

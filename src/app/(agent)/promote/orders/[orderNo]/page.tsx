@@ -243,9 +243,8 @@ export default async function AgentOrderDetailPage({ params }: PageProps<"/promo
           </h2>
           <div className="mt-3">
             {[
-              ["系统价", `¥${formatPrice(order.systemPriceCents)}`],
               ["客户实付单价", `¥${formatPrice(order.unitPriceCents)}`],
-              ["成本价", `¥${formatPrice(order.costPriceCents)}`],
+              ["拿货价", `¥${formatPrice(order.costPriceCents)}`],
               ["客户实付总额", `¥${formatPrice(order.totalCents)}`],
               ["本单佣金", `¥${formatPrice(order.commissionCents)}`],
               ["佣金状态", commissionStatus],
@@ -267,7 +266,7 @@ export default async function AgentOrderDetailPage({ params }: PageProps<"/promo
             ))}
           </div>
           <p className="mt-3 border-t border-black/[0.04] pt-3 leading-relaxed text-muted-foreground dark:border-white/[0.05]">
-            佣金按「客户实付 − 成本价」计算。退款或关闭会撤销未提现佣金。客户通过查看链接不会看到本栏数据。
+            佣金按「客户实付 − 拿货价」计算。退款或关闭会撤销未提现佣金。客户通过查看链接不会看到本栏数据。
           </p>
         </section>
       </div>

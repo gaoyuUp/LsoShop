@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, CircleUserRound, LayoutDashboard, Package, Palette, Percent, Users, Wallet } from "lucide-react";
+import { BarChart3, CircleUserRound, LayoutDashboard, Package, Palette, PanelLeft, Tags, Users, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/promote", label: "概览", Icon: LayoutDashboard },
   { href: "/promote/orders", label: "订单", Icon: Package },
   { href: "/promote/leaderboard", label: "排行榜", Icon: BarChart3 },
-  { href: "/promote/pricing", label: "客户价", Icon: Percent },
+  { href: "/promote/pricing", label: "客户价", Icon: Tags },
   { href: "/promote/customers", label: "客户", Icon: Users },
   { href: "/promote/withdrawals", label: "提现", Icon: Wallet },
   { href: "/promote/theme", label: "店铺风格", Icon: Palette },
   { href: "/promote/contact", label: "联系方式", Icon: CircleUserRound },
+  { href: "/promote/layout", label: "导航设置", Icon: PanelLeft },
 ];
 
 /**
@@ -65,7 +66,7 @@ export function PromotionNav() {
             }}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative z-[1] inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] transition-colors duration-200",
+              "relative z-[1] inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors duration-200",
               active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >

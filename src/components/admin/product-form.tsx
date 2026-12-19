@@ -56,11 +56,14 @@ export function ProductForm({
   values = EMPTY,
   mode,
   categories,
+  compact = false,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   values?: ProductFormValues;
   mode: "create" | "edit";
   categories: { id: number; name: string }[];
+  /** 新建商品页：只保留基础信息，购买须知等创建后再在编辑页补充 */
+  compact?: boolean;
 }) {
   const [notes, setNotes] = useState(values.notes);
   const [warnings, setWarnings] = useState(values.warnings.join("\n"));
@@ -163,29 +166,33 @@ export function ProductForm({
                   className={inputCls}
                 />
               </Field>
-              <Field label="角标" hint="显示在商品卡片左上角，可留空">
-                <input
-                  name="badge"
-                  defaultValue={values.badge}
-                  maxLength={40}
-                  placeholder="热卖 / 不懂不要下单"
-                  className={inputCls}
-                />
-              </Field>
-              <Field label="交付方式说明">
-                <input
-                  name="deliveryHint"
-                  defaultValue={values.deliveryHint}
-                  maxLength={160}
-                  placeholder="账号资料与接码链接，付款后自动交付"
-                  className={inputCls}
-                />
-              </Field>
+              {!compact && (
+                <>
+                  <Field label="角标" hint="显示在商品卡片左上角，可留空">
+                    <input
+                      name="badge"
+                      defaultValue={values.badge}
+                      maxLength={40}
+                      placeholder="热卖 / 不懂不要下单"
+                      className={inputCls}
+                    />
+                  </Field>
+                  <Field label="交付方式说明">
+                    <input
+                      name="deliveryHint"
+                      defaultValue={values.deliveryHint}
+                      maxLength={160}
+                      placeholder="账号资料与接码链接，付款后自动交付"
+                      className={inputCls}
+                    />
+                  </Field>
+                </>
+              )}
               <Field label="商品描述" className="sm:col-span-2" hint="支持换行，展示在商品标题下方">
                 <textarea
                   name="description"
                   defaultValue={values.description}
-                  rows={4}
+                  rows={compact ? 3 : 4}
                   placeholder="简短介绍商品包含的内容、适用人群与注意事项…"
                   className={cn(inputCls, "h-auto resize-y py-2.5 leading-relaxed")}
                 />
@@ -193,6 +200,27 @@ export function ProductForm({
             </div>
           </Section>
 
+          {compact && (
+            <details className="group rounded-2xl border border-foreground/[0.07] bg-background/70 backdrop-blur">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 text-sm font-semibold sm:px-5">
+                <span className="flex items-center gap-2">
+                  更多展示设置
+                  <span className="rounded-full bg-foreground/[0.05] px-2 py-0.5 text-[11px] font-normal text-muted-foreground">选填</span>
+                </span>
+                <ChevronDown className="size-4 text-muted-foreground transition group-open:rotate-180" />
+              </summary>
+              <div className="grid gap-4 border-t border-foreground/[0.06] p-4 sm:grid-cols-2 sm:p-5">
+                <Field label="角标" hint="显示在商品卡片左上角，可留空">
+                  <input name="badge" defaultValue={values.badge} maxLength={40} placeholder="热卖 / 不懂不要下单" className={inputCls} />
+                </Field>
+                <Field label="交付方式说明">
+                  <input name="deliveryHint" defaultValue={values.deliveryHint} maxLength={160} placeholder="账号资料与接码链接，付款后自动交付" className={inputCls} />
+                </Field>
+              </div>
+            </details>
+          )}
+
+          {!compact && (
           <section className="overflow-hidden rounded-2xl border border-foreground/[0.07] bg-background/70 backdrop-blur">
             <button
               type="button"
@@ -272,8 +300,10 @@ export function ProductForm({
               </div>
             </div>
           </section>
+          )}
 
           {/* 购买须知 */}
+          {!compact && (
           <Section
             title="购买须知"
             desc="每件商品都可以有自己的须知，前台会在商品详情与下单区域展示"
@@ -352,6 +382,7 @@ export function ProductForm({
               )}
             </div>
           </Section>
+          )}
         </div>
 
         <div className="space-y-4">
@@ -375,6 +406,7 @@ export function ProductForm({
           </Section>
 
           {/* 会员有效期 */}
+          {!compact && (
           <Section title="会员 / 订阅商品" desc="用于会员、周期订阅等会过期的商品">
             <div className="space-y-3">
               <SwitchRow
@@ -404,6 +436,7 @@ export function ProductForm({
               {!isExpiring && <input type="hidden" name="validityDays" value="0" />}
             </div>
           </Section>
+          )}
 
           {/* 商品图 */}
           <Section title="商品图" desc="展示在首页卡片与商品详情左侧舞台">
@@ -413,7 +446,9 @@ export function ProductForm({
           <div className="flex items-start gap-2 rounded-xl border border-foreground/[0.07] bg-foreground/[0.02] p-3 text-[12px] leading-relaxed text-muted-foreground">
             <Info className="mt-0.5 size-3.5 shrink-0" />
             <p>
-              创建商品后，在编辑页下方可以添加规格、价格与库存。每个商品至少需要一个规格才能被购买。
+              {compact
+                ? "创建后会自动进入「规格与价格」添加规格、价格与库存；购买须知、会员有效期等可稍后在「商品信息」里补充。每个商品至少需要一个规格才能被购买。"
+                : "商品编辑与规格修改会立即同步到前台，无需重新部署。"}
             </p>
           </div>
         </div>

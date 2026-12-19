@@ -1,0 +1,1 @@
+ALTER TABLE `affiliates` ADD `promote_nav` varchar(16) DEFAULT 'left' NOT NULL;

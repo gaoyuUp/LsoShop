@@ -87,7 +87,7 @@ export function AgentPromoCard({
   const displayLink = link.replace(/^https?:\/\//, "");
 
   return (
-    <section className="overflow-hidden rounded-[28px] border border-black/[0.06] bg-white p-5 shadow-[0_18px_50px_-35px_rgba(30,20,80,0.35)] dark:border-white/[0.08] dark:bg-white/[0.04] sm:p-6">
+    <section className="overflow-hidden rounded-[20px] border border-foreground/[0.07] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.035] sm:p-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,430px)_1fr] lg:items-start">
         {/* 左侧 3D 推广卡 */}
         <div style={{ perspective: "1100px" }} className="min-w-0">
@@ -167,11 +167,11 @@ export function AgentPromoCard({
         <div className="flex min-w-0 flex-col justify-between gap-5">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">My promo code</div>
-                <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold tracking-tight"><Sparkles className="size-4 text-brand" /> 我的推广码</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight"><Sparkles className="size-4 text-brand" /> 我的推广码</h3>
+                <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-medium text-brand">每单拿利润的 {commissionRate}%</span>
               </div>
-              <Link href={`/r/${code}`} target="_blank" className="inline-flex items-center gap-1 text-[11px] text-brand hover:underline">
+              <Link href={`/r/${code}`} target="_blank" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition hover:text-brand">
                 打开我的店铺 <ExternalLink className="size-3" />
               </Link>
             </div>
@@ -187,22 +187,22 @@ export function AgentPromoCard({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => copy("link", link)} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-3 text-xs font-medium text-background transition hover:opacity-90">
+            <button type="button" onClick={() => copy("link", link)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-brand to-brand-2 px-4 text-xs font-medium text-white shadow-[0_10px_24px_-14px_var(--brand)] transition hover:opacity-95 active:scale-[0.98]">
               <Copy className="size-3.5" />
               {copied === "link" ? "已复制" : "复制链接"}
             </button>
-            <button type="button" onClick={() => copy("code", code)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 text-xs transition hover:border-black/20 dark:border-white/[0.1] dark:hover:border-white/25">
+            <button type="button" onClick={() => copy("code", code)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/[0.08] px-3.5 text-xs text-muted-foreground transition hover:border-foreground/20 hover:text-foreground">
               <Copy className="size-3.5" />
               复制推广码
             </button>
-            <a href={qrDataUrl} download={`lso-agent-${code}.png`} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 text-xs transition hover:border-black/20 dark:border-white/[0.1] dark:hover:border-white/25">
+            <a href={qrDataUrl} download={`lso-agent-${code}.png`} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/[0.08] px-3.5 text-xs text-muted-foreground transition hover:border-foreground/20 hover:text-foreground">
               <Download className="size-3.5" />
               下载二维码
             </a>
             <button
               type="button"
               onClick={copyPromoText}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 text-xs transition hover:border-black/20 dark:border-white/[0.1] dark:hover:border-white/25"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/[0.08] px-3.5 text-xs text-muted-foreground transition hover:border-foreground/20 hover:text-foreground"
             >
               <Copy className="size-3.5" />
               复制文案
@@ -211,7 +211,7 @@ export function AgentPromoCard({
               type="button"
               disabled
               title="推广海报即将开放"
-              className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-xl border border-dashed border-black/[0.1] px-3 text-xs text-muted-foreground opacity-60 dark:border-white/[0.12]"
+              className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full border border-dashed border-foreground/[0.1] px-3.5 text-xs text-muted-foreground opacity-60"
             >
               <QrCode className="size-3.5" />
               推广海报 · 即将开放

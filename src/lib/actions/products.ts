@@ -104,7 +104,7 @@ export async function createProductAction(fd: FormData) {
   }
 
   refreshStore(data.slug);
-  return await flashRedirect(`/admin/products/${newId}`, "ok", "商品已创建");
+  return await flashRedirect(`/admin/products/${newId}?tab=variants`, "ok", "商品已创建，继续添加规格与价格");
 }
 
 export async function updateProductAction(fd: FormData) {

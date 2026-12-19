@@ -151,7 +151,7 @@ export default async function AdminOrderDetailPage({ params }: PageProps<"/admin
           {order.orderType !== "normal" && (
             <div className="flex gap-4 font-mono text-[11px]">
               <span>系统价 ¥{formatPrice(order.systemPriceCents)}</span>
-              <span>成本 ¥{formatPrice(order.costPriceCents)}</span>
+              <span>拿货价 ¥{formatPrice(order.costPriceCents)}</span>
               <span className="text-emerald-600 dark:text-emerald-400">佣金 ¥{formatPrice(order.commissionCents)}</span>
             </div>
           )}

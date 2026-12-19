@@ -100,6 +100,32 @@ export async function saveAgentContactAction(fd: FormData) {
   return await flashRedirect("/promote/contact", "ok", "联系方式已保存，概览第一步已自动完成");
 }
 
+/** 排行榜里直接改代理展示昵称（与联系方式页的「代理展示名」是同一字段） */
+export async function updateAgentNicknameAction(
+  nickname: string,
+): Promise<{ ok: true; nickname: string } | { ok: false; error: string }> {
+  const agent = await requireAffiliate();
+  const next = String(nickname ?? "").trim().slice(0, 60);
+  if (!next) return { ok: false, error: "昵称不能为空" };
+  await db.update(affiliates).set({ nickname: next }).where(eq(affiliates.id, agent.id));
+  revalidatePath("/promote/leaderboard");
+  revalidatePath("/promote/contact");
+  revalidatePath("/promote", "layout");
+  revalidatePath("/", "layout");
+  revalidatePath("/");
+  revalidatePath(`/r/${agent.code}`);
+  return { ok: true, nickname: next };
+}
+
+/** 推广中心导航位置：left（左侧栏）/ top（顶部横向，内容居中） */
+export async function savePromoteNavAction(fd: FormData) {
+  const agent = await requireAffiliate();
+  const nav = String(fd.get("nav") ?? "") === "top" ? "top" : "left";
+  await db.update(affiliates).set({ promoteNav: nav }).where(eq(affiliates.id, agent.id));
+  revalidatePath("/promote", "layout");
+  return await flashRedirect("/promote/layout", "ok", nav === "top" ? "已切换为顶部导航，内容居中展示" : "已切换为左侧导航");
+}
+
 export async function createPriceCodeAction(fd: FormData) {
   const agent = await requireAffiliate();
   const name = text(fd, "name", 60);

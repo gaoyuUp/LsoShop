@@ -8,6 +8,28 @@ import { PromoEffectChart, type EffectPoint } from "./promo-effect-chart";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+const CHANNEL_COLORS = {
+  visitors: "#7c5cff",
+  opens: "#2bb8a3",
+  orders: "#f2a93b",
+  paid: "#f25c9d",
+  orderAmount: "#60a5fa",
+  revenue: "#34d399",
+};
+
+/** 分码表格里的迷你条形：与每日明细同款（零值显示灰色占位条） */
+function MiniBar({ value, max, color, className }: { value: number; max: number; color: string; className?: string }) {
+  return (
+    <span className={cn("h-1 min-w-0 overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.07]", className)}>
+      {value > 0 ? (
+        <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(4, (value / max) * 100)}%`, background: color }} />
+      ) : (
+        <span className="block h-full w-full rounded-full bg-black/[0.13] dark:bg-white/[0.16]" />
+      )}
+    </span>
+  );
+}
+
 export type ChannelRow = {
   key: string;
   label: string;
@@ -146,6 +168,14 @@ export function PromoEffectPanel({ effects, channels, initialDays }: { effects: 
   const isEmptyRow = (row: EffectPoint) => row.visitors + row.opens + row.orders + row.paid === 0;
   const activeCount = rows.filter((row) => !isEmptyRow(row)).length;
   const tableRows = (onlyActive ? rows.filter((row) => !isEmptyRow(row)) : rows).slice().reverse();
+  const channelMax = {
+    visitors: Math.max(1, ...channelRows.map((c) => c.visitors)),
+    opens: Math.max(1, ...channelRows.map((c) => c.opens)),
+    orders: Math.max(1, ...channelRows.map((c) => c.orders)),
+    paid: Math.max(1, ...channelRows.map((c) => c.paid)),
+    orderAmount: Math.max(1, ...channelRows.map((c) => c.orderAmount)),
+    revenue: Math.max(1, ...channelRows.map((c) => c.revenue)),
+  };
 
   return (
     <section id="effect" className="scroll-mt-28 rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.08] dark:bg-white/[0.04] sm:scroll-mt-32 sm:p-6">
@@ -336,18 +366,18 @@ export function PromoEffectPanel({ effects, channels, initialDays }: { effects: 
           <div className="text-[11px] font-medium text-muted-foreground">渠道 / 价位码分码</div>
           <span className="text-[9px] text-muted-foreground">代理本人访问不计入</span>
         </div>
-        <div className="hidden grid-cols-[1.8fr_1fr_1fr_1.1fr_1.1fr_1.1fr] gap-x-3 border-b border-black/[0.04] bg-black/[0.012] px-3 py-1.5 text-[9px] text-muted-foreground dark:border-white/[0.05] dark:bg-white/[0.02] sm:grid">
+        <div className="hidden grid-cols-[1.45fr_1fr_1fr_1.15fr_1.35fr_1.35fr] gap-x-3 border-b border-black/[0.04] bg-black/[0.012] px-3 py-1.5 text-[9px] text-muted-foreground dark:border-white/[0.05] dark:bg-white/[0.02] sm:grid">
           <span>渠道 / 价位码</span>
           <span className="text-left">访客</span>
           <span className="text-left">打开</span>
           <span className="text-left">订单 / 有效</span>
-          <span className="text-right">下单金额</span>
-          <span className="text-right">有效成交额</span>
+          <span className="text-left">下单金额</span>
+          <span className="text-left">有效成交额</span>
         </div>
         {channelRows.map((channel, index) => (
           <div
             key={`${days}-${channel.key}`}
-            className="promo-row grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-black/[0.04] px-3 py-2.5 transition-colors last:border-0 hover:bg-black/[0.025] dark:border-white/[0.05] dark:hover:bg-white/[0.035] sm:grid-cols-[1.8fr_1fr_1fr_1.1fr_1.1fr_1.1fr] sm:items-center"
+            className="promo-row grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-b border-black/[0.04] px-3 py-2.5 transition-colors last:border-0 hover:bg-black/[0.025] dark:border-white/[0.05] dark:hover:bg-white/[0.035] sm:grid-cols-[1.45fr_1fr_1fr_1.15fr_1.35fr_1.35fr] sm:items-center"
             style={{ "--i": Math.min(index, 14) } as CSSProperties}
           >
             <div className="min-w-0">
@@ -355,26 +385,37 @@ export function PromoEffectPanel({ effects, channels, initialDays }: { effects: 
               <div className="mt-0.5 font-mono text-[9px] text-muted-foreground">{channel.code || "—"}</div>
             </div>
             <div className="flex items-center gap-2 font-mono text-[10px] tabular-nums text-muted-foreground sm:contents">
-              <span className="sm:text-left">
-                <span className="font-sans sm:hidden">访客 </span>
-                {channel.visitors}
+              <span className="inline-flex items-center gap-1.5 sm:flex sm:w-full sm:gap-2">
+                <span className="font-sans sm:hidden">访客</span>
+                <span className="shrink-0 sm:w-8 sm:text-left">{channel.visitors}</span>
+                <MiniBar value={channel.visitors} max={channelMax.visitors} color={CHANNEL_COLORS.visitors} className="hidden flex-1 sm:block" />
               </span>
-              <span className="sm:text-left">
-                <span className="font-sans sm:hidden">打开 </span>
-                {channel.opens}
+              <span className="inline-flex items-center gap-1.5 sm:flex sm:w-full sm:gap-2">
+                <span className="font-sans sm:hidden">打开</span>
+                <span className="shrink-0 sm:w-8 sm:text-left">{channel.opens}</span>
+                <MiniBar value={channel.opens} max={channelMax.opens} color={CHANNEL_COLORS.opens} className="hidden flex-1 sm:block" />
               </span>
-              <span className="sm:text-left">
-                <span className="font-sans sm:hidden">订单 / 有效 </span>
-                {channel.orders} / {channel.paid}
+              <span className="inline-flex items-center gap-1.5 sm:flex sm:w-full sm:gap-2">
+                <span className="font-sans sm:hidden">订单 / 有效</span>
+                <span className="shrink-0 sm:w-12 sm:text-left">
+                  {channel.orders} / {channel.paid}
+                </span>
+                {/* 两个数字各对应一条：上条 = 订单（橙），下条 = 有效（粉） */}
+                <span className="hidden w-full flex-col justify-center gap-[3px] sm:flex">
+                  <MiniBar value={channel.orders} max={channelMax.orders} color={CHANNEL_COLORS.orders} className="w-full" />
+                  <MiniBar value={channel.paid} max={channelMax.paid} color={CHANNEL_COLORS.paid} className="w-full" />
+                </span>
               </span>
             </div>
-            <div className="col-span-2 flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums sm:col-span-1 sm:block sm:text-right sm:text-[11px]">
+            <div className="col-span-2 flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground tabular-nums sm:col-span-1 sm:text-[11px]">
               <span className="font-sans sm:hidden">下单金额</span>
-              <span>¥{formatPrice(channel.orderAmount)}</span>
+              <span className="shrink-0 sm:w-14 sm:text-left">¥{formatPrice(channel.orderAmount)}</span>
+              <MiniBar value={channel.orderAmount} max={channelMax.orderAmount} color={CHANNEL_COLORS.orderAmount} className="hidden flex-1 sm:block" />
             </div>
-            <div className="col-span-2 flex items-center justify-between font-mono text-[10px] tabular-nums sm:col-span-1 sm:block sm:text-right sm:text-[11px]">
-              <span className="font-sans text-muted-foreground sm:hidden">有效成交额</span>
-              <span>¥{formatPrice(channel.revenue)}</span>
+            <div className="col-span-2 flex items-center justify-between gap-2 font-mono text-[10px] text-muted-foreground tabular-nums sm:col-span-1 sm:text-[11px]">
+              <span className="font-sans sm:hidden">有效成交额</span>
+              <span className="shrink-0 sm:w-14 sm:text-left">¥{formatPrice(channel.revenue)}</span>
+              <MiniBar value={channel.revenue} max={channelMax.revenue} color={CHANNEL_COLORS.revenue} className="hidden flex-1 sm:block" />
             </div>
           </div>
         ))}

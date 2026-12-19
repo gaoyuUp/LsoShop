@@ -1,5 +1,6 @@
 import { AtSign, CheckCircle2, Clock3, UserRound, Wallet, XCircle } from "lucide-react";
 import { AgentField, AgentIconInput } from "@/components/agent/form-ui";
+import { PANEL } from "@/components/agent/promote-surface";
 import { readFlash } from "@/lib/flash";
 import { FlashBanner } from "@/components/flash-banner";
 import { cancelWithdrawalAction, requestWithdrawalAction } from "@/lib/actions/agent";
@@ -26,23 +27,20 @@ export default async function AgentWithdrawalsPage() {
   ]);
   const disabledReason = pending ? "有一笔提现申请正在处理中" : balance.availableCents < settings.minWithdrawCents ? `可提现金额不足 ¥${formatPrice(settings.minWithdrawCents)}` : "";
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <FlashBanner flash={flash} />
-      <div>
-        <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Withdrawals</div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">提现</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">满 ¥{formatPrice(settings.minWithdrawCents)} 可申请，后台审核后通过支付宝人工转账。</p>
-      </div>
+      <h1 className="sr-only">提现</h1>
 
-      <section className="grid gap-3 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.08] dark:bg-white/[0.04]">
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground"><span>可提现金额</span><Wallet className="size-4 text-brand" /></div>
-          <div className="mt-2 font-mono text-3xl font-semibold tracking-tight">¥{formatPrice(balance.availableCents)}</div>
-          <div className="mt-2 text-[11px] text-muted-foreground">已结算 ¥{formatPrice(balance.settledCents)} · 已锁定 ¥{formatPrice(balance.reservedCents)}</div>
-          {pending && <div className="mt-3 rounded-xl bg-amber-500/[0.07] px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">已有一笔 ¥{formatPrice(pending.amountCents)} 的申请正在处理中，处理完成后才能继续申请。</div>}
+      <section className="grid gap-3 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className={cn(PANEL, "p-5 sm:p-6")}>
+          <div className="flex items-center justify-between text-[12px] text-muted-foreground"><span>可提现金额</span><Wallet className="size-4 text-brand" /></div>
+          <div className="mt-2 font-mono text-[34px] font-semibold leading-none tracking-tight sm:text-[40px]">¥{formatPrice(balance.availableCents)}</div>
+          <div className="mt-2.5 text-[12px] text-muted-foreground">已结算 ¥{formatPrice(balance.settledCents)} · 已锁定 ¥{formatPrice(balance.reservedCents)}</div>
+          <p className="mt-4 border-t border-foreground/[0.06] pt-3 text-[11px] leading-relaxed text-muted-foreground">满 ¥{formatPrice(settings.minWithdrawCents)} 可申请，后台审核后通过支付宝人工转账。</p>
+          {pending && <div className="mt-3 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">已有一笔 ¥{formatPrice(pending.amountCents)} 的申请正在处理中，处理完成后才能继续申请。</div>}
         </div>
 
-        <form action={requestWithdrawalAction} className="rounded-[26px] border border-black/[0.06] bg-white p-5 shadow-[0_18px_50px_-40px_rgba(0,0,0,0.4)] dark:border-white/[0.08] dark:bg-white/[0.04]">
+        <form action={requestWithdrawalAction} className={cn(PANEL, "p-5 sm:p-6")}>
           <div className="flex items-center justify-between gap-2">
             <div className="text-sm font-semibold">申请提现</div>
             <span className="rounded-full bg-emerald-500/[0.08] px-2 py-0.5 font-mono text-[10px] text-emerald-700 dark:text-emerald-400">支付宝</span>
@@ -58,14 +56,14 @@ export default async function AgentWithdrawalsPage() {
               <AgentIconInput icon={UserRound} name="payeeName" required maxLength={60} disabled={Boolean(pending)} placeholder="支付宝实名姓名" />
             </AgentField>
           </div>
-          <button type="submit" disabled={Boolean(pending) || balance.availableCents < settings.minWithdrawCents} className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-foreground text-[12px] font-medium text-background transition hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45">提交提现申请</button>
+          <button type="submit" disabled={Boolean(pending) || balance.availableCents < settings.minWithdrawCents} className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-foreground text-[12px] font-medium text-background transition hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45">提交提现申请</button>
           <p className="mt-2.5 text-[10px] leading-relaxed text-muted-foreground">{disabledReason || "提交后金额会锁定，审核前可撤回。"}</p>
         </form>
 
       </section>
 
-      <section className="overflow-hidden rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.04]">
-        <div className="border-b border-black/[0.06] px-4 py-3 text-sm font-semibold dark:border-white/[0.07] sm:px-5">提现与打款</div>
+      <section className={cn(PANEL, "overflow-hidden")}>
+        <div className="border-b border-foreground/[0.06] px-4 py-3 text-[12px] font-medium text-muted-foreground sm:px-5">提现与打款</div>
         {rows.length === 0 ? <div className="px-5 py-12 text-center text-[12px] text-muted-foreground">还没有提现记录</div> : (
           <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
             {rows.map((row) => {

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Download, Package, ReceiptText } from "lucide-react";
+import { Segmented } from "@/components/agent/segmented";
+import { PANEL } from "@/components/agent/promote-surface";
 import { agentCommissionSummary, agentOrderStats, agentOrders } from "@/lib/affiliate";
 import { requireAffiliate } from "@/lib/auth/affiliate-server";
 import { startOfShanghaiDay } from "@/lib/admin-data";
@@ -46,45 +48,48 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/prom
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Orders</div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">推广订单</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">客户通过你的链接产生的订单，以及你自己购买的订单。</p>
-      </div>
+    <div className="space-y-4">
+      <h1 className="sr-only">推广订单</h1>
 
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "总订单", value: String(stats.total), note: scope === "self" ? "我的订单" : "客户推广订单" },
-          { label: "有效订单数", value: String(stats.validOrders), note: "已付款 / 已交付" },
-          { label: "销售额", value: `¥${formatPrice(stats.revenue)}`, note: "已付款 / 已交付" },
-          { label: "累计佣金", value: `¥${formatPrice(summary.balance.totalCents)}`, note: `本月 ¥${formatPrice(summary.month.amount)}` },
-        ].map((c) => (
-          <div key={c.label} className="rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.08] dark:bg-white/[0.04]">
-            <div className="text-[11px] text-muted-foreground">{c.label}</div>
-            <div className="mt-2 font-mono text-2xl font-semibold">{c.value}</div>
-            <div className="mt-1 text-[11px] text-muted-foreground">{c.note}</div>
-          </div>
-        ))}
-      </div>
-
-      <section className="rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.04]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] px-4 py-3 dark:border-white/[0.07] sm:px-5">
-          <div className="flex items-center gap-1 rounded-full bg-black/[0.04] p-1 dark:bg-white/[0.06]">
-            {[{ value: "customers" as const, label: "客户的单" }, { value: "self" as const, label: "我下的单" }].map((tab) => (
-              <Link key={tab.value} href={`/promote/orders?scope=${tab.value}&period=${period}`} className={cn("rounded-full px-3 py-1.5 text-[11px] transition", scope === tab.value ? "bg-white text-foreground shadow-sm dark:bg-white/[0.12]" : "text-muted-foreground hover:text-foreground")}>{tab.label}</Link>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-full bg-black/[0.035] p-1 dark:bg-white/[0.05]">
-              {PERIODS.map((p) => (
-                <Link key={p.value} href={`/promote/orders?scope=${scope}&period=${p.value}`} className={cn("rounded-full px-2.5 py-1.5 text-[11px] transition", period === p.value ? "bg-white text-foreground shadow-sm dark:bg-white/[0.12]" : "text-muted-foreground hover:text-foreground")}>{p.label}</Link>
-              ))}
+      <section className={cn(PANEL, "p-5 sm:p-6")}>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4 sm:divide-x sm:divide-foreground/[0.06]">
+          {[
+            { label: "总订单", value: String(stats.total), note: scope === "self" ? "我的订单" : "客户推广订单" },
+            { label: "有效订单数", value: String(stats.validOrders), note: "已付款 / 已交付" },
+            { label: "销售额", value: `¥${formatPrice(stats.revenue)}`, note: "已付款 / 已交付" },
+            { label: "累计佣金", value: `¥${formatPrice(summary.balance.totalCents)}`, note: `本月 ¥${formatPrice(summary.month.amount)}` },
+          ].map((c, i) => (
+            <div key={c.label} className={cn(i > 0 && "sm:pl-4")}>
+              <div className="text-[11px] text-muted-foreground">{c.label}</div>
+              <div className="mt-1 font-mono text-[22px] font-semibold tracking-tight">{c.value}</div>
+              <div className="mt-0.5 text-[10px] text-muted-foreground">{c.note}</div>
             </div>
-            <Link href={`/api/agent/orders/export?scope=${scope}&period=${period}`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/[0.08] px-2.5 text-[11px] dark:border-white/[0.1]"><Download className="size-3.5" /> 导出</Link>
-          </div>
+          ))}
         </div>
+      </section>
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Segmented
+          options={[
+            { label: "客户的单", href: `/promote/orders?scope=customers&period=${period}`, active: scope === "customers" },
+            { label: "我下的单", href: `/promote/orders?scope=self&period=${period}`, active: scope === "self" },
+          ]}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            size="sm"
+            options={PERIODS.map((p) => ({ label: p.label, href: `/promote/orders?scope=${scope}&period=${p.value}`, active: period === p.value }))}
+          />
+          <Link
+            href={`/api/agent/orders/export?scope=${scope}&period=${period}`}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-foreground/[0.08] px-3 text-[11px] text-muted-foreground transition hover:border-foreground/20 hover:text-foreground"
+          >
+            <Download className="size-3.5" /> 导出
+          </Link>
+        </div>
+      </div>
+
+      <section className={cn(PANEL, "overflow-hidden")}>
         {orders.length === 0 ? (
           <div className="flex flex-col items-center px-5 py-16 text-center">
             <span className="grid size-12 place-items-center rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]"><Package className="size-5 text-muted-foreground" /></span>
@@ -127,7 +132,7 @@ export default async function AgentOrdersPage({ searchParams }: PageProps<"/prom
       </section>
 
       {stats.products.length > 0 && (
-        <section className="rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.08] dark:bg-white/[0.04]">
+        <section className={cn(PANEL, "p-5 sm:p-6")}>
           <h2 className="text-sm font-semibold">商品成交分布</h2>
           <div className="mt-3 space-y-2">
             {stats.products.map((p) => {

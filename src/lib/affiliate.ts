@@ -130,12 +130,15 @@ type VariantPriceInfo = {
   priceCents: number;
   /** 未设置代理价，使用系统公开价 */
   isDefault: boolean;
-  /** 佣金基准价（分）：管理员设置的代理成本价，0 时等于系统公开价 */
+  /** 代理拿货价（分）：管理员设置的代理成本价，0 时等于系统价（售价） */
   costCents: number;
+  /** 代理可设最低价（分）= 拿货价 */
   minCents: number;
+  /** 代理可设最高价（分）= 划线原价 / 主站价（未设置则按系统价） */
   maxCents: number;
   /** 该单价的预估佣金（分） */
   commissionCents: number;
+  /** 系统价（后台售价，仅内部/后台使用，不对代理展示） */
   systemPriceCents: number;
 };
 
@@ -189,11 +192,12 @@ export async function getVariantPriceMap(
       continue;
     }
     const costCents = v.affiliateCostCents > 0 ? v.affiliateCostCents : v.priceCents;
-    // 代理可设置区间：系统售价 → 划线原价（无划线价则最高为系统售价）
-    const minCents = v.priceCents;
+    // 代理可设置区间：拿货价（代理成本价，未设置等于系统价）→ 划线原价 / 主站价（未设置按系统价）
+    const minCents = costCents;
     const maxCents = Math.max(v.originalPriceCents > 0 ? v.originalPriceCents : v.priceCents, minCents);
     const custom = priceCodeId !== null ? (codePrices.get(id) ?? mainPrices.get(id)) : mainPrices.get(id);
-    const priceCents = custom !== undefined ? Math.max(minCents, Math.min(maxCents, custom)) : v.priceCents;
+    const defaultPrice = Math.max(minCents, Math.min(maxCents, v.priceCents));
+    const priceCents = custom !== undefined ? Math.max(minCents, Math.min(maxCents, custom)) : defaultPrice;
     const commissionCents =
       settings.commissionRate > 0 ? Math.max(0, Math.round(((priceCents - costCents) * settings.commissionRate) / 100)) : 0;
     map.set(id, {
@@ -222,7 +226,8 @@ export async function saveAgentPricing(
     for (const entry of entries) {
       const v = variants.get(entry.variantId);
       if (!v || !v.listed || !v.affiliateEnabled) continue;
-      const minCents = v.priceCents;
+      // 代理价区间：拿货价（代理成本价，未设置等于系统价）→ 划线原价 / 主站价（未设置按系统价）
+      const minCents = v.affiliateCostCents > 0 ? v.affiliateCostCents : v.priceCents;
       const maxCents = Math.max(v.originalPriceCents > 0 ? v.originalPriceCents : v.priceCents, minCents);
       const price = Math.round(Math.max(minCents, Math.min(maxCents, entry.priceCents)));
       const where = and(

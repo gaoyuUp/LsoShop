@@ -83,7 +83,7 @@ export function PromoPanel({ settings }: { settings: Record<string, string> }) {
       <section className="rounded-2xl border border-foreground/[0.07] bg-background/70 p-4 text-[12px] leading-relaxed text-muted-foreground backdrop-blur">
         <h3 className="text-sm font-semibold text-foreground">规则说明</h3>
         <ul className="mt-2.5 space-y-1.5">
-          <li>· 佣金按「售价 − 成本」乘以比例计算，比例为 100% 时等于全额利润</li>
+          <li>· 佣金按「客户实付 − 拿货价（代理成本价）」乘以比例计算，比例为 100% 时等于全额利润</li>
           <li>· 客户首次绑定代理后永久归属该代理，后续订单持续计入</li>
           <li>· 订单关闭或退款时，未提现的佣金会自动撤销</li>
           <li>· 提现需人工审核，审核通过后在「提现管理」标记已打款</li>

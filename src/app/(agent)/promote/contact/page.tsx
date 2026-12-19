@@ -39,13 +39,9 @@ export default async function AgentContactPage() {
   const hasContact = Boolean(agent.wechat || agent.wechatQr || agent.qq || agent.telegram);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <FlashBanner flash={flash} />
-      <div>
-        <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Contact</div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">联系方式</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">这里的资料只展示在你的代理链接，平台客服仍独立管理。保存至少一种联系方式后，概览「设置客服联系方式」才会打勾；昵称不算客服渠道。</p>
-      </div>
+      <h1 className="sr-only">联系方式</h1>
 
       {!hasContact && <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-3 py-2 text-[12px] text-amber-700 dark:text-amber-300">当前还没有代理客服渠道。填写微信、QQ、Telegram 任意一项或上传二维码后保存；只填展示名不会完成这一步。</p>}
 

@@ -1,9 +1,10 @@
-import Link from "next/link";
 import { CalendarClock, PencilLine, Search, Users } from "lucide-react";
 import { updateCustomerRemarkAction } from "@/lib/actions/agent";
 import { readFlash } from "@/lib/flash";
 import { FlashBanner } from "@/components/flash-banner";
 import { agentFieldClass } from "@/components/agent/form-ui";
+import { Segmented } from "@/components/agent/segmented";
+import { PANEL } from "@/components/agent/promote-surface";
 import { listAgentCustomers } from "@/lib/affiliate";
 import { requireAffiliate } from "@/lib/auth/affiliate-server";
 import { formatPrice } from "@/lib/format";
@@ -40,33 +41,33 @@ export default async function AgentCustomersPage({ searchParams }: PageProps<"/p
     });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <FlashBanner flash={flash} />
-      <div>
-        <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">Customers</div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">客户</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground">首次使用你的推广链接完成开通的客户，会永久绑定到你。</p>
+      <h1 className="sr-only">客户</h1>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Segmented
+          options={[
+            { label: "全部客户", href: `/promote/customers?tab=all${q ? `&q=${encodeURIComponent(q)}` : ""}`, active: !soon },
+            { label: "快到期", href: `/promote/customers?tab=soon${q ? `&q=${encodeURIComponent(q)}` : ""}`, active: soon },
+          ]}
+        />
+        <span className="text-[11px] text-muted-foreground">共 {all.length} 位绑定客户</span>
       </div>
 
-      <div className="flex items-center gap-1 rounded-full bg-black/[0.04] p-1 dark:bg-white/[0.06]">
-        {[{ value: "all", label: "全部客户" }, { value: "soon", label: "快到期" }].map((tab) => (
-          <Link key={tab.value} href={`/promote/customers?tab=${tab.value}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={cn("rounded-full px-3 py-1.5 text-[11px] transition", (tab.value === "soon") === soon ? "bg-white text-foreground shadow-sm dark:bg-white/[0.12]" : "text-muted-foreground")}>{tab.label}</Link>
-        ))}
-      </div>
-
-      <form className="flex flex-wrap items-center gap-2 rounded-[22px] border border-black/[0.06] bg-white p-3 shadow-[0_16px_38px_-34px_rgba(0,0,0,0.35)] dark:border-white/[0.08] dark:bg-white/[0.04]">
+      <form className={cn(PANEL, "flex flex-wrap items-center gap-2 p-3")}>
         <div className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/70" />
           <input name="q" defaultValue={q} placeholder="搜索开通账号或备注" className={cn(agentFieldClass, "pl-10 pr-3")} />
         </div>
-        <select name="status" defaultValue={status} className="h-11 shrink-0 rounded-xl border border-black/[0.07] bg-black/[0.025] px-3 text-[11px] text-foreground outline-none transition focus:border-brand/45 focus:bg-white focus:ring-4 focus:ring-brand/[0.08] dark:border-white/[0.09] dark:bg-white/[0.035] dark:focus:bg-white/[0.06]">
+        <select name="status" defaultValue={status} className="h-11 shrink-0 rounded-xl border border-foreground/[0.08] bg-foreground/[0.025] px-3 text-[11px] text-foreground outline-none transition focus:border-brand/45 focus:bg-white focus:ring-4 focus:ring-brand/[0.08] dark:focus:bg-white/[0.06]">
           {FILTERS.map((f) => <option key={f} value={f}>{f}</option>)}
         </select>
         {soon && <input type="hidden" name="tab" value="soon" />}
-        <button type="submit" className="inline-flex h-11 items-center rounded-xl bg-foreground px-5 text-[11px] font-medium text-background transition hover:opacity-90 active:scale-[0.99]">搜索</button>
+        <button type="submit" className="inline-flex h-11 items-center rounded-full bg-foreground px-5 text-[11px] font-medium text-background transition hover:opacity-90 active:scale-[0.99]">搜索</button>
       </form>
 
-      <section className="overflow-hidden rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-white/[0.04]">
+      <section className={cn(PANEL, "overflow-hidden")}>
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center px-5 py-16 text-center">
             <span className="grid size-12 place-items-center rounded-2xl bg-black/[0.04] dark:bg-white/[0.06]"><Users className="size-5 text-muted-foreground" /></span>
