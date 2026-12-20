@@ -10,6 +10,7 @@ import { ResetCalendar } from "@/components/site/radar/reset-calendar";
 import { RadarSyncStatus } from "@/components/site/radar/sync-status";
 import { CodexTimeline } from "@/components/site/radar/codex-timeline";
 import { getCodexOverview, loadCodexResetsPage } from "@/lib/radar";
+import { beijingDateKey, codexCalendarStartDate } from "@/lib/radar-shared";
 import { getLastSyncAt } from "@/lib/radar-sync";
 import { ensureFreshRadar } from "@/lib/radar-auto-sync";
 import { formatDateTimeMinute, relativeAgo } from "@/lib/format";
@@ -42,7 +43,15 @@ export default async function CodexResetPage({ searchParams }: PageProps<"/radar
   const scheduledLabel = scheduled ? formatDateTimeMinute(scheduled.scheduledFor) : "";
   const scheduledAgo = scheduled ? relativeAgo(scheduled.announcedAt, nowMs) : "";
   const scheduledCountdown = scheduled ? scheduled.scheduledFor.getTime() - nowMs : 0;
-  const calendarRecords = resets.map((r) => ({ date: r.announcedAt.toISOString().slice(0, 10), type: r.type }));
+  const calendarStartKey = codexCalendarStartDate(todayKey).toISOString().slice(0, 10);
+  const calendarRecords = resets
+    .filter((r) => beijingDateKey(r.announcedAt) >= calendarStartKey)
+    .map((r) => ({
+      id: r.id,
+      date: beijingDateKey(r.announcedAt),
+      type: r.type,
+      text: r.text,
+    }));
   const elapsedDays = elapsedMs / 86_400_000;
   const latestAgoLabel = latest?.agoLabel ?? "";
   const latestIsBanked = latest?.type === "banked";

@@ -3,12 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { RadarShell } from "@/components/site/radar/radar-shell";
-import { RadarHero, VendorOrbit } from "@/components/site/radar/radar-hero";
+import { RadarHero } from "@/components/site/radar/radar-hero";
+import { VendorOrbit } from "@/components/site/radar/vendor-orbit";
 import { RadarFeed } from "@/components/site/radar/radar-feed";
 import { RadarSyncStatus } from "@/components/site/radar/sync-status";
 import { VendorLogo, VENDOR_LOGO_SLUGS } from "@/components/site/radar/vendor-logos";
 import { CountUp } from "@/components/site/count-up";
-import { getRadarCategories, listRadarPosts } from "@/lib/radar";
+import { getRadarCategories, getRadarCategoryAuthors, listRadarPosts } from "@/lib/radar";
 import { getLastSyncAt } from "@/lib/radar-sync";
 import { ensureFreshRadar } from "@/lib/radar-auto-sync";
 import { cn } from "@/lib/utils";
@@ -34,10 +35,11 @@ export default async function RadarNewsPage({ searchParams }: PageProps<"/radar"
   // 数据过期（超过 10 分钟）就先同步再渲染，保证打开页面看到的是最新内容
   await ensureFreshRadar();
 
-  const [categories, list, lastSyncAt] = await Promise.all([
+  const [categories, list, lastSyncAt, categoryAuthors] = await Promise.all([
     getRadarCategories(),
     listRadarPosts({ categorySlug: vendor, page: 1, pageSize: PAGE_SIZE }),
     getLastSyncAt(),
+    getRadarCategoryAuthors(),
   ]);
   const totalAll = categories.reduce((sum, c) => sum + c.count, 0);
 
@@ -75,7 +77,11 @@ export default async function RadarNewsPage({ searchParams }: PageProps<"/radar"
           desc="聚焦 OpenAI、Anthropic、Google、DeepSeek、Qwen 等核心官号与一线工程师动态，按产品线归类，中文整理呈现原帖内容。"
           right={
             <div className="hidden sm:block">
-              <VendorOrbit items={categories.map((c) => ({ slug: c.slug, name: c.name, color: c.color, count: c.count }))} />
+              <VendorOrbit
+                selectedSlug={vendor}
+                refCode={refCode}
+                items={categories.map((c) => ({ slug: c.slug, name: c.name, color: c.color, count: c.count, authors: categoryAuthors[c.slug] ?? [] }))}
+              />
             </div>
           }
         />

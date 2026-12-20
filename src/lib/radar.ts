@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { normalizeMedia, type CodexResetView, type RadarPostView } from "@/lib/radar-shared";
+import { beijingDateKey, codexCalendarStartDate, normalizeMedia, type CodexResetView, type RadarAuthorMini, type RadarPostView } from "@/lib/radar-shared";
 
 export { POST_CATEGORY_LABEL } from "@/lib/radar-shared";
 export type { CodexResetView } from "@/lib/radar-shared";
@@ -62,6 +62,45 @@ const postColumns = {
 };
 
 export type RadarPostPage = { rows: RadarPost[]; total: number };
+
+/**
+ * 每个产品线最近活跃的至多 3 位不同作者（优先有头像的），
+ * 用于 AI 雷达图选中分类后中心展示作者头像。
+ */
+export async function getRadarCategoryAuthors(): Promise<Record<string, RadarAuthorMini[]>> {
+  const rows = await db
+    .select({
+      slug: radarCategories.slug,
+      id: radarAuthors.id,
+      name: radarAuthors.name,
+      handle: radarAuthors.handle,
+      avatar: radarAuthors.avatar,
+      hasAvatar: sql<number>`(${radarAuthors.avatar} <> '')`.mapWith(Number),
+      lastAt: sql<string>`MAX(${radarPosts.publishedAt})`,
+    })
+    .from(radarPosts)
+    .innerJoin(radarAuthors, eq(radarPosts.authorId, radarAuthors.id))
+    .innerJoin(radarCategories, eq(radarPosts.categoryId, radarCategories.id))
+    .where(and(eq(radarPosts.status, "published"), eq(radarCategories.enabled, true), eq(radarAuthors.enabled, true)))
+    .groupBy(radarCategories.slug, radarAuthors.id, radarAuthors.name, radarAuthors.handle, radarAuthors.avatar)
+    .orderBy(radarCategories.slug, desc(sql`(${radarAuthors.avatar} <> '')`), desc(sql`MAX(${radarPosts.publishedAt})`));
+
+  const out: Record<string, RadarAuthorMini[]> = {};
+  const seenAvatars: Record<string, Set<string>> = {};
+  for (const row of rows) {
+    const list = (out[row.slug] ??= []);
+    if (list.length >= 3) continue;
+    const avatar = row.avatar || "";
+    // 同一个人按 author id 聚合已保证不重复；再兜底避免不同账号共用同一张默认头像
+    if (avatar) {
+      const seen = (seenAvatars[row.slug] ??= new Set());
+      if (seen.has(avatar)) continue;
+      seen.add(avatar);
+    }
+    list.push({ id: row.id, name: row.name, handle: row.handle, avatar });
+  }
+  return out;
+}
 
 /** 前台动态列表：按厂商筛选 + 分页 */
 export async function listRadarPosts({ categorySlug = "", page = 1, pageSize = 20 }: { categorySlug?: string; page?: number; pageSize?: number }): Promise<RadarPostPage> {
@@ -205,7 +244,7 @@ export type CodexOverview = {
   last30Days: number;
   /** 再往前 30 天次数 */
   prev30Days: number;
-  /** 近一年（365 天）重置事件数，即日历区间内的次数 */
+  /** 日历 53 周区间内的重置事件数（与日历高亮格子口径一致） */
   calendarCount: number;
   /** 距上次重置已过的毫秒数（服务端算好，避免组件渲染时读时钟） */
   elapsedMs: number;
@@ -346,8 +385,12 @@ export async function getCodexOverview(): Promise<CodexOverview> {
     const diff = now - r.announcedAt.getTime();
     return diff > 30 * day && diff <= 60 * day;
   }).length;
-  // 日历只画最近 53 周，口径与「这段时间重置了 N 次」一致：近 365 天内的事件数
-  const calendarCount = resets.filter((r) => now - r.announcedAt.getTime() <= 365 * day).length;
+  // 日历画最近 53 周（371 天），「这段时间重置了 N 次」必须按同一个网格区间统计，
+  // 不能按 365 天算，否则和格子里的高亮数量对不上（会少算落在第 366~371 天的事件）。
+  // 日期统一按北京时间自然日分组，和页面时间线展示的日期一致。
+  const todayKey = beijingDateKey(now);
+  const calendarStartKey = codexCalendarStartDate(todayKey).toISOString().slice(0, 10);
+  const calendarCount = resets.filter((r) => beijingDateKey(r.announcedAt) >= calendarStartKey).length;
 
   return {
     resets,
@@ -360,7 +403,7 @@ export async function getCodexOverview(): Promise<CodexOverview> {
     prev30Days,
     calendarCount,
     elapsedMs: resets[0] ? now - resets[0].announcedAt.getTime() : 0,
-    todayKey: new Date(now).toISOString().slice(0, 10),
+    todayKey,
     scheduled,
     nowMs: now,
   };

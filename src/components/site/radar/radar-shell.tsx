@@ -20,7 +20,7 @@ export function RadarShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-8">
+    <div className="mx-auto max-w-6xl px-4 pb-10 pt-6 sm:px-6 sm:pt-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <RadarTabs active={active} refCode={refCode} />
         {actions}
