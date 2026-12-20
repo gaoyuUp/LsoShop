@@ -973,3 +973,61 @@ html.theme-blob::view-transition-group(root) {
     opacity: 0.55;
   }
 }
+
+/* 代理默认头像：悬停轻转，弹窗预览持续缓慢旋转 */
+.agent-avatar-art {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.agent-avatar:hover .agent-avatar-art {
+  transform: rotate(24deg) scale(1.06);
+}
+@keyframes agent-avatar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.agent-avatar-art-live {
+  animation: agent-avatar-spin 16s linear infinite;
+}
+.agent-avatar:hover .agent-avatar-art-live {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-avatar-art,
+  .agent-avatar-art-live {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* 排行榜主题场景：白瓷浮尘 / 极光漂移 */
+@keyframes lb-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(-10px);
+    opacity: 0.85;
+  }
+}
+.lb-float {
+  animation: lb-float 6s ease-in-out infinite;
+}
+/* 领奖台陶瓷块表面：极淡的竖向木纹/瓷纹，增强材质感 */
+.lb-block-grain {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(120, 100, 60, 0.05) 0 1px, transparent 1px 11px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 16px);
+  mix-blend-mode: multiply;
+}
+.dark .lb-block-grain {
+  mix-blend-mode: soft-light;
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-float {
+    animation: none;
+  }
+}

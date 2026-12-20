@@ -1,0 +1,1 @@
+ALTER TABLE `affiliates` ADD `avatar` varchar(32) DEFAULT '' NOT NULL;

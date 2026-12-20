@@ -263,8 +263,10 @@ export const affiliates = mysqlTable(
     id: int("id").autoincrement().primaryKey(),
     /** 登录邮箱（小写） */
     email: varchar("email", { length: 191 }).notNull(),
-    /** 代理展示名（排行榜 / 后台），空时使用邮箱前缀 */
+    /** 代理展示名（排行榜 / 后台），空时显示匿名昵称 */
     nickname: varchar("nickname", { length: 60 }).notNull().default(""),
+    /** 排行榜默认头像预设 id（见 lib/agent-avatars.ts）；空 = 按代理种子自动分配 */
+    avatar: varchar("avatar", { length: 32 }).notNull().default(""),
     /** 推广码（/r/:code） */
     code: varchar("code", { length: 16 }).notNull(),
     /** active | disabled */

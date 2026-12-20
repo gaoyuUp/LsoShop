@@ -17,6 +17,7 @@ import {
 } from "@/lib/affiliate";
 import { requireAffiliate } from "@/lib/auth/affiliate-server";
 import { getShopTheme } from "@/lib/shop-themes";
+import { isValidAgentAvatarId, validateAgentNickname } from "@/lib/agent-avatars";
 
 const { affiliates } = schema;
 
@@ -100,21 +101,27 @@ export async function saveAgentContactAction(fd: FormData) {
   return await flashRedirect("/promote/contact", "ok", "联系方式已保存，概览第一步已自动完成");
 }
 
-/** 排行榜里直接改代理展示昵称（与联系方式页的「代理展示名」是同一字段） */
-export async function updateAgentNicknameAction(
-  nickname: string,
-): Promise<{ ok: true; nickname: string } | { ok: false; error: string }> {
+/**
+ * 排行榜里改代理展示名 + 默认头像（与联系方式页的「代理展示名」是同一字段）。
+ * 昵称留空 + 头像传空 = 恢复匿名；头像只接受预设 id，不支持自定义上传。
+ */
+export async function updateAgentProfileAction(input: {
+  nickname: string;
+  avatar: string;
+}): Promise<{ ok: true; nickname: string; avatar: string } | { ok: false; error: string }> {
   const agent = await requireAffiliate();
-  const next = String(nickname ?? "").trim().slice(0, 60);
-  if (!next) return { ok: false, error: "昵称不能为空" };
-  await db.update(affiliates).set({ nickname: next }).where(eq(affiliates.id, agent.id));
+  const checked = validateAgentNickname(String(input?.nickname ?? ""));
+  if (!checked.ok) return { ok: false, error: checked.error };
+  const avatar = String(input?.avatar ?? "").trim();
+  if (avatar && !isValidAgentAvatarId(avatar)) return { ok: false, error: "头像不在可选范围内，请重新选择" };
+  await db.update(affiliates).set({ nickname: checked.value, avatar }).where(eq(affiliates.id, agent.id));
   revalidatePath("/promote/leaderboard");
   revalidatePath("/promote/contact");
   revalidatePath("/promote", "layout");
   revalidatePath("/", "layout");
   revalidatePath("/");
   revalidatePath(`/r/${agent.code}`);
-  return { ok: true, nickname: next };
+  return { ok: true, nickname: checked.value, avatar };
 }
 
 /** 推广中心导航位置：left（左侧栏）/ top（顶部横向，内容居中） */

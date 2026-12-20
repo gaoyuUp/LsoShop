@@ -23,7 +23,9 @@ export default async function AgentLeaderboardPage({ searchParams }: PageProps<"
         products={products.map((p) => ({ id: p.id, name: p.name }))}
         rows={rows}
         agentId={agent.id}
-        agentName={agent.nickname || agent.email.split("@")[0]}
+        agentName={agent.nickname}
+        agentCode={agent.code}
+        agentAvatar={agent.avatar}
         productId={productId > 0 ? productId : 0}
         metric={metric}
         days={period}

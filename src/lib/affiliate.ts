@@ -4,6 +4,7 @@ import { customAlphabet } from "nanoid";
 import { db, schema } from "@/db";
 import { getListedProducts, getSetting, type PublicProduct } from "@/lib/catalog";
 import { shanghaiDayKey, startOfShanghaiDay } from "@/lib/admin-data";
+import { anonymousAlias } from "@/lib/agent-avatars";
 
 const {
   affiliates,
@@ -716,8 +717,8 @@ export async function agentLeaderboard(opts: { productId?: number; metric: "reve
     .select({
       affiliateId: orders.affiliateId,
       code: affiliates.code,
-      email: affiliates.email,
       nickname: affiliates.nickname,
+      avatar: affiliates.avatar,
       revenue: sql<number>`coalesce(sum(${orders.totalCents}), 0)`,
       orders: sql<number>`count(*)`,
     })
@@ -730,7 +731,8 @@ export async function agentLeaderboard(opts: { productId?: number; metric: "reve
   return rows.map((r) => ({
     affiliateId: r.affiliateId,
     code: r.code,
-    name: r.nickname || r.email.split("@")[0],
+    name: r.nickname || anonymousAlias(r.code),
+    avatar: r.avatar,
     revenue: Number(r.revenue),
     orders: Number(r.orders),
   }));
