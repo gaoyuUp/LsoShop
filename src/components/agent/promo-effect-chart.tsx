@@ -39,6 +39,47 @@ function niceStep(raw: number) {
   return Math.max(1, mult * exp);
 }
 
+/**
+ * 平滑曲线路径（单调三次 Hermite → 三次贝塞尔，Fritsch-Carlson）：
+ * 曲线经过每个数据点，但不会在峰谷处过冲（不会画到 0 以下或高于峰值）。
+ */
+function smoothPath(points: { x: number; y: number }[]) {
+  const n = points.length;
+  if (n === 0) return "";
+  if (n === 1) return `M${points[0].x.toFixed(2)},${points[0].y.toFixed(2)}`;
+  if (n === 2) {
+    return `M${points[0].x.toFixed(2)},${points[0].y.toFixed(2)} L${points[1].x.toFixed(2)},${points[1].y.toFixed(2)}`;
+  }
+  const dx: number[] = [];
+  const slope: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = points[i + 1].x - points[i].x;
+    slope[i] = dx[i] === 0 ? 0 : (points[i + 1].y - points[i].y) / dx[i];
+  }
+  const m: number[] = new Array(n);
+  m[0] = slope[0];
+  m[n - 1] = slope[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (slope[i - 1] * slope[i] <= 0) {
+      m[i] = 0;
+    } else {
+      const w1 = 2 * dx[i] + dx[i - 1];
+      const w2 = dx[i] + 2 * dx[i - 1];
+      m[i] = (w1 + w2) / (w1 / slope[i - 1] + w2 / slope[i]);
+    }
+  }
+  let d = `M${points[0].x.toFixed(2)},${points[0].y.toFixed(2)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    const c1x = points[i].x + h;
+    const c1y = points[i].y + m[i] * h;
+    const c2x = points[i + 1].x - h;
+    const c2y = points[i + 1].y - m[i + 1] * h;
+    d += ` C${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${points[i + 1].x.toFixed(2)},${points[i + 1].y.toFixed(2)}`;
+  }
+  return d;
+}
+
 export function PromoEffectChart({ effect }: { effect: EffectPoint[] }) {
   const [active, setActive] = useState<number | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -56,7 +97,8 @@ export function PromoEffectChart({ effect }: { effect: EffectPoint[] }) {
   for (let i = 0; i < effect.length; i += labelStep) labelIndexes.add(i);
   if (effect.length > 0) labelIndexes.add(effect.length - 1);
 
-  const linePath = (key: SeriesKey) => effect.map((row, i) => `${i === 0 ? "M" : "L"}${pointX(i).toFixed(2)},${pointY(row[key]).toFixed(2)}`).join(" ");
+  const linePath = (key: SeriesKey) =>
+    smoothPath(effect.map((row, i) => ({ x: pointX(i), y: pointY(row[key]) })));
 
   const activeRow = active === null || allZero ? null : effect[active];
   const activeX = active === null ? 0 : pointX(active);
