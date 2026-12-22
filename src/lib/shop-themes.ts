@@ -119,3 +119,17 @@ export function shopThemeVars(theme: ShopTheme | null): CSSProperties | undefine
     "--ab-deep": theme.colors.deep,
   } as CSSProperties;
 }
+
+/* ---------------- 店铺商品排列方式 ---------------- */
+
+export type ShopLayoutId = "horizontal" | "vertical";
+
+export const SHOP_LAYOUTS: readonly { id: ShopLayoutId; name: string; caption: string }[] = [
+  { id: "horizontal", name: "横排卡片", caption: "一行 3 个 · 图左文右，信息更紧凑" },
+  { id: "vertical", name: "竖排卡片", caption: "一行 4 个 · 上图下文，商品图更突出" },
+];
+
+/** 排列值归一：未知或空值回退默认「横排卡片」 */
+export function getShopLayout(value: string | null | undefined): ShopLayoutId {
+  return value === "vertical" ? "vertical" : "horizontal";
+}

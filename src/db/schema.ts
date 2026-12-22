@@ -278,6 +278,12 @@ export const affiliates = mysqlTable(
     telegram: varchar("telegram", { length: 191 }).notNull().default(""),
     /** 店铺背景主题 id（见 lib/shop-themes.ts）；空 = 跟随平台默认 */
     shopTheme: varchar("shop_theme", { length: 32 }).notNull().default(""),
+    /** 店铺商品排列：horizontal = 横排一行 3 个，vertical = 竖排一行 4 个（见 lib/shop-themes.ts） */
+    shopLayout: varchar("shop_layout", { length: 16 }).notNull().default("horizontal"),
+    /** 旗舰精品：代理店铺顶部主推商品 id（逗号分隔，按展示顺序，最多 2 个） */
+    featuredProducts: varchar("featured_products", { length: 64 }).notNull().default(""),
+    /** 旗舰精品展示开关：关闭后店铺不展示（保留已选商品） */
+    featuredEnabled: boolean("featured_enabled").notNull().default(true),
     /** 推广中心导航位置：left = 左侧栏，top = 顶部横向（内容居中） */
     promoteNav: varchar("promote_nav", { length: 16 }).notNull().default("left"),
     createdAt: createdAt(),

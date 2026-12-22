@@ -103,19 +103,19 @@
   transition: box-shadow 0.35s ease;
 }
 
-/* ---------- 跟随指针的高光：白色亮斑 + 品牌色斜向反光 ---------- */
+/* ---------- 跟随指针的高光：白色亮斑 + 品牌色斜向反光（轻量，不压过卡片内容） ---------- */
 .gpc-glare {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
   background:
-    radial-gradient(56% 44% at var(--mx) var(--my), rgb(255 255 255 / 0.95), transparent 62%),
+    radial-gradient(52% 40% at var(--mx) var(--my), rgb(255 255 255 / 0.5), transparent 62%),
     linear-gradient(
       115deg,
       transparent 26%,
-      color-mix(in oklab, var(--brand) 14%, transparent) 40%,
-      color-mix(in oklab, var(--brand-2) 12%, transparent) 50%,
+      color-mix(in oklab, var(--brand) 8%, transparent) 40%,
+      color-mix(in oklab, var(--brand-2) 7%, transparent) 50%,
       transparent 64%
     );
   opacity: 0;
@@ -123,7 +123,7 @@
 }
 
 .gpc-card:hover .gpc-glare {
-  opacity: 1;
+  opacity: 0.75;
 }
 
 /* ---------- 价格标签（代理价 / 专属优惠价）：渐变胶囊 ---------- */
@@ -133,13 +133,50 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85);
 }
 
-/* 3D 景深：图区、文案、标签分层浮起 */
+/* 3D 景深：图区、文案、标签分层浮起；文案显式置于玻璃底层之上 */
 .gpc-body {
+  position: relative;
+  z-index: 1;
   transform: translateZ(14px);
 }
 
 .gpc-chip {
   transform: translateZ(44px);
+}
+
+/* ============ 横排卡片：图左文右（代理店铺一行 3 个时使用） ============ */
+
+.gpc-card--row {
+  flex-direction: row;
+  align-items: stretch;
+  /* 横排卡片压平 3D 分层：部分移动端 WebKit 下 translateZ 子层会出现标签只有底色、文字不绘制的问题 */
+  transform-style: flat;
+}
+
+.gpc-card--row .gpc-media,
+.gpc-card--row .gpc-body,
+.gpc-card--row .gpc-chip {
+  transform: none;
+}
+
+/* 去掉 translateZ 后，文案区需要显式抬到玻璃底层之上，否则会被半透明 .gpc-bg 盖住显得发暗 */
+.gpc-card--row .gpc-body {
+  position: relative;
+  z-index: 1;
+}
+
+.gpc-card--row .gpc-media {
+  margin: 8px 0 8px 8px;
+  width: 112px;
+  flex: none;
+  align-self: stretch;
+  border-radius: 15px;
+}
+
+@media (min-width: 640px) {
+  .gpc-card--row .gpc-media {
+    width: 132px;
+  }
 }
 
 /* ============ 黑夜：保持 DARK HORIZON 风格的深色玻璃 ============ */
@@ -173,18 +210,30 @@
 
 .dark .gpc-glare {
   background:
-    radial-gradient(58% 46% at var(--mx) var(--my), rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 68%),
-    linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.14) 45%, transparent 58%);
+    radial-gradient(54% 42% at var(--mx) var(--my), rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 68%),
+    linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.07) 45%, transparent 58%);
 }
 
 .dark .gpc-card:hover .gpc-glare {
-  opacity: 1;
+  opacity: 0.7;
 }
 
 .dark .gpc-tag {
   background: color-mix(in oklab, var(--brand) 12%, transparent);
   color: var(--brand);
   box-shadow: none;
+}
+
+/* 触屏设备没有跟随指针的倾斜，统一压平 3D 分层，避免移动端浏览器吞掉标签文字 */
+@media (hover: none), (pointer: coarse) {
+  .gpc-card {
+    transform-style: flat;
+  }
+  .gpc-card .gpc-media,
+  .gpc-card .gpc-body,
+  .gpc-card .gpc-chip {
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

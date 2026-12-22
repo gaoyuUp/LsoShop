@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { getListedProducts, getSetting, type PublicProduct } from "@/lib/catalog";
 import { shanghaiDayKey, startOfShanghaiDay } from "@/lib/admin-data";
 import { anonymousAlias } from "@/lib/agent-avatars";
+import { getShopLayout, type ShopLayoutId } from "@/lib/shop-themes";
 
 const {
   affiliates,
@@ -18,6 +19,7 @@ const {
   customerEntitlements,
   affiliateEmailCodes,
   productVariants,
+  products,
   orders,
 } = schema;
 
@@ -248,13 +250,58 @@ export async function saveAgentPricing(
 
 /* ---------------- 代理店铺（/r/:code） ---------------- */
 
+/** 旗舰精品最多展示 2 款 */
+export const MAX_FEATURED_PRODUCTS = 2;
+
+/** 解析代理店铺「旗舰精品」存储的商品 id（逗号分隔，保持展示顺序，去重，最多 2 个） */
+export function parseFeaturedProductIds(raw: string | null | undefined): number[] {
+  const out: number[] = [];
+  for (const part of String(raw ?? "").split(",")) {
+    const id = Number(part.trim());
+    if (!Number.isInteger(id) || id <= 0 || out.includes(id)) continue;
+    out.push(id);
+    if (out.length >= MAX_FEATURED_PRODUCTS) break;
+  }
+  return out;
+}
+
+/** 保存代理店铺旗舰精品：校验商品在售，最多 2 款，顺序即展示顺序 */
+export async function saveAgentFeatured(
+  affiliateId: number,
+  input: { enabled: boolean; productIds: number[] },
+) {
+  const ids: number[] = [];
+  for (const raw of input.productIds) {
+    const id = Number(raw);
+    if (!Number.isInteger(id) || id <= 0 || ids.includes(id)) continue;
+    ids.push(id);
+  }
+  if (ids.length > MAX_FEATURED_PRODUCTS) throw new AffiliateError(`旗舰精品最多选择 ${MAX_FEATURED_PRODUCTS} 款商品`);
+  if (ids.length > 0) {
+    const rows = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(and(eq(products.listed, true), inArray(products.id, ids)));
+    const valid = new Set(rows.map((r) => r.id));
+    if (ids.some((id) => !valid.has(id))) throw new AffiliateError("所选商品已下架或不存在，请重新选择");
+  }
+  await db
+    .update(affiliates)
+    .set({ featuredProducts: ids.join(","), featuredEnabled: input.enabled })
+    .where(eq(affiliates.id, affiliateId));
+}
+
 type AgentShop = {
   affiliate: { id: number; code: string; status: string };
   /** 当前生效的价位码（null = 主价格） */
   priceCode: { id: number; code: string; name: string } | null;
   /** 规范入口码：价位码优先，否则代理推广码，用于店铺内链接保持优惠 */
   entryCode: string;
+  /** 店铺商品排列方式：horizontal = 横排一行 3 个（默认），vertical = 竖排一行 4 个 */
+  layout: ShopLayoutId;
   products: PublicProduct[];
+  /** 旗舰精品：开启且商品仍在售时按代理设定顺序返回（最多 2 款） */
+  featured: PublicProduct[];
   /** variantId → 客户价与佣金口径 */
   prices: Map<number, VariantPriceInfo>;
 };
@@ -308,11 +355,18 @@ export async function getAgentShop(
   const products = await getListedProducts({ affiliateId: affiliate.id, priceCodeId: priceCode?.id ?? null });
   const variantIds = products.flatMap((p) => p.variants.map((v) => v.id));
   const prices = await getVariantPriceMap(affiliate.id, priceCode?.id ?? null, variantIds);
+  const featured = affiliate.featuredEnabled
+    ? parseFeaturedProductIds(affiliate.featuredProducts)
+        .map((id) => products.find((p) => p.id === id))
+        .filter((p): p is PublicProduct => Boolean(p))
+    : [];
   return {
     affiliate: { id: affiliate.id, code: affiliate.code, status: affiliate.status },
     priceCode,
     entryCode: entry.entryCode,
+    layout: getShopLayout(affiliate.shopLayout),
     products,
+    featured,
     prices,
   };
 }

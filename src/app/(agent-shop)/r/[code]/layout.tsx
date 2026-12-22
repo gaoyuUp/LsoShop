@@ -46,7 +46,7 @@ export default async function AgentShopLayout({
         radarEnabled={site.radarEnabled}
       />
       <main className="flex-1">{children}</main>
-      <SiteFooter siteName={site.name} logoUrl={site.logoUrl} />
+      <SiteFooter siteName={site.name} logoUrl={site.logoUrl} className="mt-4 sm:mt-5" />
       <AgentTracker code={code} />
       {modal}
     </ShopThemeScope>

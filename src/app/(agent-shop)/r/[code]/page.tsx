@@ -53,10 +53,12 @@ export default async function AgentShopPage({ params, searchParams }: PageProps<
   return (
     <ProductsPageView
       products={shop.products}
+      featured={shop.featured}
       entryCode={shop.entryCode}
       priceNote={t.agent.priceNote}
       priceCodeName={shop.priceCode ? shop.priceCode.name || shop.priceCode.code : ""}
       priceBadge="专属优惠价"
+      layout={shop.layout}
     />
   );
 }

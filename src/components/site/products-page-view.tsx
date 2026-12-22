@@ -1,5 +1,8 @@
 import type { PublicProduct } from "@/lib/catalog";
+import { cn } from "@/lib/utils";
+import type { ShopLayoutId } from "@/lib/shop-themes";
 import { getDictionary } from "@/i18n";
+import { FeaturedShowcase } from "./featured-showcase";
 import { ProductGrid } from "./product-grid";
 
 /**
@@ -8,12 +11,16 @@ import { ProductGrid } from "./product-grid";
  */
 export function ProductsPageView({
   products,
+  featured = [],
   entryCode,
   priceNote,
   priceCodeName,
   priceBadge,
+  layout = "horizontal",
 }: {
   products: PublicProduct[];
+  /** 代理店铺「旗舰精品」：只有代理店铺会传，主站不传则不渲染该区域 */
+  featured?: PublicProduct[];
   /** 代理入口码：有值时商品详情走 /r/:code/products/:slug，保持专属价 */
   entryCode?: string;
   /** 代理价提示文案（公开页不传） */
@@ -22,12 +29,16 @@ export function ProductsPageView({
   priceCodeName?: string;
   /** 商品卡价格标签：代理登录「代理价」、分享链接「专属优惠价」、主站访客不传 */
   priceBadge?: string;
+  /** 代理店铺商品排列方式（主站不传，固定竖排） */
+  layout?: ShopLayoutId;
 }) {
   const t = getDictionary();
   const inStock = products.length > 0;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-12 pt-5 sm:px-6 sm:pb-16 sm:pt-8">
+    <div className={cn("mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-8", entryCode ? "pb-5 sm:pb-6" : "pb-12 sm:pb-16")}>
+      {entryCode && featured.length > 0 && <FeaturedShowcase products={featured} entryCode={entryCode} priceBadge={priceBadge} />}
+
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3 px-2 sm:mb-6">
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground/70">catalog</div>
@@ -51,7 +62,7 @@ export function ProductsPageView({
         </div>
       )}
 
-      {inStock ? <ProductGrid products={products} entryCode={entryCode} priceBadge={priceBadge} /> : <div className="glass rounded-3xl py-20 text-center text-sm text-muted-foreground">暂无在售商品</div>}
+      {inStock ? <ProductGrid products={products} entryCode={entryCode} priceBadge={priceBadge} layout={layout} /> : <div className="glass rounded-3xl py-20 text-center text-sm text-muted-foreground">暂无在售商品</div>}
     </div>
   );
 }

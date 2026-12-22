@@ -1,0 +1,1 @@
+ALTER TABLE `affiliates` ADD `shop_layout` varchar(16) DEFAULT 'horizontal' NOT NULL;

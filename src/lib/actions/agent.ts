@@ -11,12 +11,13 @@ import {
   createWithdrawal,
   deletePriceCode,
   getAgentPriceCode,
+  saveAgentFeatured,
   saveAgentPricing,
   togglePriceCode,
   updateBindingRemark,
 } from "@/lib/affiliate";
 import { requireAffiliate } from "@/lib/auth/affiliate-server";
-import { getShopTheme } from "@/lib/shop-themes";
+import { getShopLayout, getShopTheme } from "@/lib/shop-themes";
 import { isValidAgentAvatarId, validateAgentNickname } from "@/lib/agent-avatars";
 
 const { affiliates } = schema;
@@ -70,15 +71,41 @@ export async function saveAgentThemeAction(fd: FormData) {
   const raw = String(fd.get("theme") ?? "").trim();
   const theme = raw ? getShopTheme(raw) : null;
   if (raw && !theme) return await flashRedirect("/promote/theme", "error", "没有这个主题，请重新选择");
+  const layout = getShopLayout(String(fd.get("layout") ?? ""));
 
   await db
     .update(affiliates)
-    .set({ shopTheme: theme?.id ?? "" })
+    .set({ shopTheme: theme?.id ?? "", shopLayout: layout })
     .where(eq(affiliates.id, agent.id));
 
   revalidatePath("/promote/theme");
   revalidatePath(`/r/${agent.code}`, "layout");
-  return await flashRedirect("/promote/theme", "ok", theme ? `店铺风格已切换为「${theme.name}」` : "已恢复平台默认风格");
+  const layoutName = layout === "vertical" ? "竖排卡片" : "横排卡片";
+  return await flashRedirect("/promote/theme", "ok", `${theme ? `店铺风格已切换为「${theme.name}」` : "已恢复平台默认风格"}，商品排列为「${layoutName}」`);
+}
+
+/** 保存代理店铺「旗舰精品」：最多 2 款 + 是否在店铺展示 */
+export async function saveAgentFeaturedAction(fd: FormData) {
+  const agent = await requireAffiliate();
+  const enabled = String(fd.get("enabled") ?? "1") === "1";
+  const productIds = fd
+    .getAll("product")
+    .map((v) => Number(v))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  try {
+    await saveAgentFeatured(agent.id, { enabled, productIds });
+  } catch (e) {
+    if (e instanceof AffiliateError) return await flashRedirect("/promote/featured", "error", e.message);
+    throw e;
+  }
+  revalidatePath("/promote/featured");
+  revalidatePath(`/r/${agent.code}`, "layout");
+  const message = !enabled
+    ? "已关闭店铺旗舰精品展示"
+    : productIds.length === 0
+      ? "已清空旗舰精品"
+      : "旗舰精品已保存，店铺立即生效";
+  return await flashRedirect("/promote/featured", "ok", message);
 }
 
 export async function saveAgentContactAction(fd: FormData) {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CircleUserRound, LayoutDashboard, Package, Palette, PanelLeft, Tags, Users, Wallet } from "lucide-react";
+import { BarChart3, CircleUserRound, LayoutDashboard, Package, Palette, PanelLeft, Sparkles, Tags, Users, Wallet } from "lucide-react";
 import { motion } from "motion/react";
 import { PromoteStorePill } from "./promote-store-pill";
 import { formatPrice } from "@/lib/format";
@@ -21,13 +21,14 @@ const GROUPS: Array<{ label?: string; items: Array<{ href: string; label: string
     items: [
       { href: "/promote/pricing", label: "客户价", Icon: Tags },
       { href: "/promote/customers", label: "客户", Icon: Users },
+      { href: "/promote/featured", label: "旗舰精品", Icon: Sparkles },
+      { href: "/promote/theme", label: "店铺风格", Icon: Palette },
     ],
   },
   {
     label: "账务与工具",
     items: [
       { href: "/promote/withdrawals", label: "提现", Icon: Wallet },
-      { href: "/promote/theme", label: "店铺风格", Icon: Palette },
       { href: "/promote/contact", label: "联系方式", Icon: CircleUserRound },
       { href: "/promote/layout", label: "导航设置", Icon: PanelLeft },
     ],
