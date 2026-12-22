@@ -468,10 +468,10 @@ export function CheckoutPanel({
 
         <div className="flex items-center gap-3">
           <div className="shrink-0">
-            <div className="text-[10px] text-muted-foreground">{t.product.total}</div>
-            <div className="flex items-baseline gap-0.5">
+            <div className="text-[10px] leading-none text-muted-foreground">{t.product.total}</div>
+            <div className="mt-2 flex items-baseline gap-0.5">
               <span className="text-xs">¥</span>
-              <AnimatedPrice cents={total} className="font-mono text-[22px] font-semibold leading-none tabular-nums" />
+              <AnimatedPrice cents={total} className="font-mono text-[22px] font-semibold leading-tight tabular-nums" />
             </div>
           </div>
           <button
