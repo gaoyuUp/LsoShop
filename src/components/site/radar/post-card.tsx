@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { ArrowUpRight, Maximize2, Sparkles } from "lucide-react";
+import { ArrowUpRight, Maximize2, Play, Sparkles } from "lucide-react";
 import type { RadarMedia, RadarPostView } from "@/lib/radar-shared";
 import { POST_CATEGORY_LABEL } from "@/lib/radar-shared";
 import { formatDateTimeMinute } from "@/lib/format";
@@ -13,15 +13,18 @@ import { VendorLogo, VENDOR_LOGO_SLUGS } from "./vendor-logos";
 export type LightboxItem = { src: string; alt: string; width: number; height: number };
 export type LightboxState = { items: LightboxItem[]; index: number };
 
-/** 一条动态可能带 1~4 张图，按张数换排版（多图并排，不再是单图大图） */
+/** 一条动态可能带 1~4 张图/视频，按张数换排版（多图并排，不再是单图大图） */
 function MediaGrid({
   media,
   title,
+  videoHref,
   onOpen,
 }: {
   media: RadarMedia[];
   title: string;
-  onOpen: (index: number) => void;
+  /** 视频封面点击后跳转的原帖地址（上游不提供视频文件，只能去 X 看） */
+  videoHref: string;
+  onOpen: (item: RadarMedia) => void;
 }) {
   if (media.length === 0) return null;
   const count = media.length;
@@ -46,41 +49,78 @@ function MediaGrid({
 
   return (
     <div className={cn("pt-1", gridClass)}>
-      {media.map((item, index) => (
-        <button
-          key={`${item.url}-${index}`}
-          type="button"
-          onClick={() => onOpen(index)}
-          aria-label={`查看大图（${index + 1}/${count}）`}
-          title="点击查看大图"
-          style={count === 1 && item.width && item.height ? { aspectRatio: `${item.width} / ${item.height}` } : undefined}
-          className={cn(
-            "group/media relative block overflow-hidden rounded-xl border border-foreground/[0.09] bg-foreground/[0.02] text-left outline-none transition-colors",
-            "hover:border-brand/45 focus-visible:ring-2 focus-visible:ring-brand/40",
-            tileClass,
-          )}
-        >
-          <Image
-            src={item.url}
-            alt={title}
-            width={item.width || 1200}
-            height={item.height || 800}
-            sizes="(max-width: 768px) 90vw, 420px"
-            className="block size-full object-cover transition-transform duration-500 ease-out group-hover/media:scale-[1.04]"
-          />
-          <span className="pointer-events-none absolute inset-0 grid place-items-center bg-black/0 opacity-0 transition duration-300 group-hover/media:bg-black/25 group-hover/media:opacity-100">
-            <Maximize2 className="size-4 text-white drop-shadow" />
-          </span>
-          {count > 1 && (
-            <span className="absolute right-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[10px] leading-none text-white/90">
-              {index + 1}/{count}
-            </span>
-          )}
-          {item.kind === "video" && (
-            <span className="absolute bottom-1.5 left-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white">视频</span>
-          )}
-        </button>
-      ))}
+      {media.map((item, index) => {
+        const isVideo = item.kind === "video";
+        const asLink = isVideo && Boolean(videoHref);
+        const frameStyle = count === 1 && item.width && item.height ? { aspectRatio: `${item.width} / ${item.height}` } : undefined;
+        const frameClass = cn(
+          "group/media relative block overflow-hidden rounded-xl border border-foreground/[0.09] bg-foreground/[0.02] text-left outline-none transition-colors",
+          "hover:border-brand/45 focus-visible:ring-2 focus-visible:ring-brand/40",
+          tileClass,
+        );
+        const content = (
+          <>
+            <Image
+              src={item.url}
+              alt={title}
+              width={item.width || 1200}
+              height={item.height || 800}
+              sizes="(max-width: 768px) 90vw, 420px"
+              className="block size-full object-cover transition-transform duration-500 ease-out group-hover/media:scale-[1.04]"
+            />
+            {isVideo ? (
+              // 视频封面：常显播放按钮，点击去 X 看原视频
+              <span className="pointer-events-none absolute inset-0 grid place-items-center bg-black/10 transition-colors duration-300 group-hover/media:bg-black/25">
+                <span className="grid size-10 place-items-center rounded-full bg-black/55 text-white shadow-[0_6px_18px_-6px_rgba(0,0,0,0.7)] ring-1 ring-white/30 backdrop-blur-sm transition-transform duration-300 group-hover/media:scale-110">
+                  <Play className="ml-0.5 size-4 fill-current" />
+                </span>
+              </span>
+            ) : (
+              <span className="pointer-events-none absolute inset-0 grid place-items-center bg-black/0 opacity-0 transition duration-300 group-hover/media:bg-black/25 group-hover/media:opacity-100">
+                <Maximize2 className="size-4 text-white drop-shadow" />
+              </span>
+            )}
+            {count > 1 && (
+              <span className="absolute right-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 font-mono text-[10px] leading-none text-white/90">
+                {index + 1}/{count}
+              </span>
+            )}
+            {isVideo && (
+              <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] leading-none text-white">
+                <Play className="size-2.5 fill-current" />
+                视频
+              </span>
+            )}
+          </>
+        );
+
+        return asLink ? (
+          <a
+            key={`${item.url}-${index}`}
+            href={videoHref}
+            target="_blank"
+            rel="noreferrer noopener nofollow"
+            aria-label={`去 X 观看视频（${index + 1}/${count}）`}
+            title="去 X 观看视频"
+            style={frameStyle}
+            className={frameClass}
+          >
+            {content}
+          </a>
+        ) : (
+          <button
+            key={`${item.url}-${index}`}
+            type="button"
+            onClick={() => onOpen(item)}
+            aria-label={`查看大图（${index + 1}/${count}）`}
+            title="点击查看大图"
+            style={frameStyle}
+            className={frameClass}
+          >
+            {content}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -114,16 +154,21 @@ export function RadarPostCard({
       ? [{ url: post.mediaUrl, kind: post.mediaKind, width: post.mediaWidth, height: post.mediaHeight }]
       : [];
 
-  const openAt = (mediaIndex: number) =>
+  // 视频封面只跳 X 原帖，不参与灯箱切换（混排时灯箱里只放图片）
+  const images = media.filter((item) => item.kind !== "video");
+  const openAt = (item: RadarMedia) => {
+    const imageIndex = images.indexOf(item);
+    if (imageIndex < 0) return;
     onOpenMedia({
-      items: media.map((item) => ({
-        src: item.url,
+      items: images.map((image) => ({
+        src: image.url,
         alt: post.title,
-        width: item.width || 1200,
-        height: item.height || 800,
+        width: image.width || 1200,
+        height: image.height || 800,
       })),
-      index: mediaIndex,
+      index: imageIndex,
     });
+  };
 
   return (
     <li className="group/entry relative px-4 py-5 transition-colors hover:bg-foreground/[0.015] sm:px-6 sm:py-6">
@@ -255,7 +300,7 @@ export function RadarPostCard({
           )}
           {active.quote && <QuotedBlock handle={active.quote.handle} text={active.quote.text} />}
 
-          <MediaGrid media={media} title={post.title} onOpen={openAt} />
+          <MediaGrid media={media} title={post.title} videoHref={post.originalUrl} onOpen={openAt} />
 
           {post.tags.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px] text-muted-foreground/80">
