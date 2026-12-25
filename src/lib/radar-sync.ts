@@ -80,6 +80,20 @@ function extOf(url: string) {
   return match ? `.${match[1].toLowerCase()}` : ".webp";
 }
 
+/**
+ * 把上游给的资源地址补成完整 URL。
+ * 上游早期返回相对路径（/radar/avatars/xxx.webp），后来改成绝对地址
+ * （https://media.prodclub.ai/radar/avatars/xxx.webp），两种都要兼容；
+ * 以前无脑拼 https://prodclub.ai 会把绝对地址拼成非法 URL，头像直接下载失败。
+ */
+function upstreamUrl(raw?: string): string {
+  const value = (raw ?? "").trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith("//")) return `https:${value}`;
+  return new URL(value.startsWith("/") ? value : `/${value}`, "https://prodclub.ai").toString();
+}
+
 async function exists(file: string) {
   try {
     await access(file);
@@ -144,12 +158,23 @@ async function ensureCategory(vendor: string, sortHint: number) {
   return row.id;
 }
 
+async function downloadAuthorAvatar(post: UpstreamPost): Promise<string> {
+  return saveRemoteImage(upstreamUrl(post.author_avatar_url), safeName(post.author_handle), "radar/avatars");
+}
+
 async function ensureAuthor(post: UpstreamPost, categoryId: number, sortHint: number) {
   const handle = post.author_handle;
   const [existing] = await db.select().from(radarAuthors).where(eq(radarAuthors.handle, handle)).limit(1);
-  if (existing) return existing.id;
+  if (existing) {
+    // 以前头像下载失败（或上游改域名拼错 URL）入库成了空串，后面同步不再重试会一直空着
+    if (!existing.avatar) {
+      const avatar = await downloadAuthorAvatar(post);
+      if (avatar) await db.update(radarAuthors).set({ avatar }).where(eq(radarAuthors.id, existing.id));
+    }
+    return existing.id;
+  }
 
-  const avatar = await saveRemoteImage(post.author_avatar_url ? `https://prodclub.ai${post.author_avatar_url}` : "", safeName(handle), "radar/avatars");
+  const avatar = await downloadAuthorAvatar(post);
   await db
     .insert(radarAuthors)
     .values({
@@ -338,6 +363,8 @@ export async function syncRadarPosts({ maxPages = 15 }: { maxPages?: number } = 
   try {
     const categoryIds = new Map<string, number>();
     const authorSort = new Map<string, number>();
+    /** 本轮已尝试补过头像的 handle，避免同一作者多条动态重复下载 */
+    const avatarAttempted = new Set<string>();
     let cursor: string | null = null;
     let page = 0;
 
@@ -353,18 +380,22 @@ export async function syncRadarPosts({ maxPages = 15 }: { maxPages?: number } = 
         }
         const categoryId = categoryIds.get(vendor)!;
 
-        const [author] = await db.select({ id: radarAuthors.id }).from(radarAuthors).where(eq(radarAuthors.handle, item.author_handle)).limit(1);
+        const [author] = await db.select({ id: radarAuthors.id, avatar: radarAuthors.avatar }).from(radarAuthors).where(eq(radarAuthors.handle, item.author_handle)).limit(1);
         let authorId = author?.id;
         if (!authorId) {
           authorId = await ensureAuthor(item, categoryId, authorSort.size);
           authorSort.set(item.author_handle, authorSort.size);
           authorsAdded++;
+        } else if (!author.avatar && !avatarAttempted.has(item.author_handle)) {
+          // 老作者头像为空（之前下载失败）→ 每轮同步顺手补一次，同一作者只试一次
+          avatarAttempted.add(item.author_handle);
+          await ensureAuthor(item, categoryId, authorSort.size);
         }
 
         // 一条动态可能带多张图（最多 4 张）。并行下载，避免串行等图把整轮同步拖长
         const downloaded = await Promise.all(
           (item.media ?? []).map(async (asset) => {
-            const local = await saveRemoteImage(asset.url, urlHash(asset.url), "radar/media");
+            const local = await saveRemoteImage(upstreamUrl(asset.url), urlHash(asset.url), "radar/media");
             if (!local) return null;
             return { url: local, kind: asset.kind ?? "photo", width: asset.width ?? 0, height: asset.height ?? 0 };
           }),
